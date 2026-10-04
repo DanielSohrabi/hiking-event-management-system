@@ -1,0 +1,9 @@
+Feature: Close Hike
+
+    Scenario: A hike reaches its registration deadline
+        Given a scheduled hike exists
+        And the registration deadline for the hike has been reached
+        When the application command closeHike is invoked
+        Then the hike is displayed as "closed" within the system
+        And hikers are unable to sign up for this hike
+        And organizers and administrators are unable to change the status to "cancelled"
