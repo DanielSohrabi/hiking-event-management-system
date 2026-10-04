@@ -12,11 +12,10 @@ For more information about the CAR-HMS, please consult the initial requirements 
 
 ## Team members
 
-| Name | GitHub username |
-|---|---|
-| Team Member A | |
-| Team Member B | |
-| Team Member C | |
-| Team Member D | |
-| Team Member E | |
-| Team Member F | |
+| Name         | GitHub username |
+| ------------ | --------------- |
+| Rayhan       | RayhanKarim1342 |
+| Daniel       | DanielSohrabi   |
+| Samarventhan | SS-SSUMO21      |
+| Abdul        | abdulrasool05   |
+| Ruqyyah      | ruqyyah1        |
