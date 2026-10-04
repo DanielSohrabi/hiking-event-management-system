@@ -1,5 +1,6 @@
 package application.dtos.queries
 
+import seg3102.carhms.application.dtos.queries.AddressCreateDto
 import java.time.LocalDate
 
 data class HikerCreateDto(
@@ -9,7 +10,7 @@ data class HikerCreateDto(
     val firstname: String,
     val lastname: String,
     val phoneNumber: String,
-    val homeAddress: String,
+    val homeAddress: AddressCreateDto,
     val dateOfBirth: LocalDate,
     val emergencyContactName: String,
     val emergencyContactPhone: String,
