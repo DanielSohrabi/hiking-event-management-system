@@ -1,7 +1,7 @@
 package application.usecases
 
-import java.util.UUID
+import seg3102.carhms.application.dtos.queries.HikeQueryDto
 
 interface BrowseHikes {
-    fun browseHikes()
+    fun browseHikes(hikeQuery: HikeQueryDto)
 }

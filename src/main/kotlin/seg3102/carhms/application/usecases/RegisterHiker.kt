@@ -1,7 +1,8 @@
 package application.usecases
 
+import seg3102.carhms.application.dtos.queries.HikerCreateDto
 import java.util.UUID
 
 interface RegisterHiker {
-    fun registerHiker()
+    fun registerHiker(hikerInfo: HikerCreateDto): UUID
 }
