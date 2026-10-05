@@ -11,5 +11,9 @@ data class HikerInfoDto(
     val dateOfBirth: LocalDate,
     val emergencyContactName: String,
     val emergencyContactNum: String,
-    val skillLevel: String, 
+    val skillLevel: SkillLevel
 )
+
+enum class SkillLevel {
+    BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
+}

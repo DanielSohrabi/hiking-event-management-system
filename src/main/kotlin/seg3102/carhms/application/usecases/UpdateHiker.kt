@@ -8,8 +8,8 @@ import java.util.UUID
 
 interface UpdateHiker {
     
-    fun updatePersonalInformation(hikerId: UUID, hikerInfo: HikerInfoDto)
-    fun updateMembershipStatus(administratorId: UUID, hikerId: UUID, statusInfo: StatusInfoDto )
-    fun recordLeaderCertification(administratorId: UUID, hikerId: UUID, certificationInfo: CertificationInfoDto )
+    fun updatePersonalInformation(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean
+    fun updateMembershipStatus(administratorId: UUID, hikerId: UUID, statusInfo: StatusInfoDto): Boolean
+    fun recordLeaderCertification(administratorId: UUID, hikerId: UUID, certificationInfo: CertificationInfoDto): Boolean
 
 }
