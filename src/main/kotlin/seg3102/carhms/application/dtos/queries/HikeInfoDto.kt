@@ -10,11 +10,19 @@ data class HikeInfoDto(
     val id: UUID,
     val title: String,
     val description: String,
-    val trailName: String,
+    val trailId: UUID,
+    val hikeOrganizerId: UUID,
     val startDate: LocalDate,
     val startTime: LocalTime,
     val expectedDuration: Duration,
     val registrationDeadline: LocalDateTime,
     val capacity: Int
+    val difficulty: DifficultyLevel
 )
-// need to add info regarding difficluty, group leader, trail
+
+enum class DifficultyLevel {
+    EASY,
+    MODERATE,
+    DIFFICULT,
+    MOST_DIFFICULT
+}
