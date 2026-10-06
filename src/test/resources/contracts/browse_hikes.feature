@@ -1,4 +1,5 @@
 Feature: Browse Hikes
+
     Scenario: Visitor lists all open hikes sorted by date
         Given a visitor
         And there are open hikes
