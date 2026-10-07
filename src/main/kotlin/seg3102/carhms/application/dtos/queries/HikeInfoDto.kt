@@ -16,7 +16,7 @@ data class HikeInfoDto(
     val startTime: LocalTime,
     val expectedDuration: Duration,
     val registrationDeadline: LocalDateTime,
-    val capacity: Int
+    val capacity: Int,
     val difficulty: DifficultyLevel
 )
 
