@@ -7,5 +7,4 @@ data class HikeQueryDto(
     val trailName: String? = null,
     val date: LocalDate? = null,
     val difficulty: Int? = null,
-    val hikerId: UUID? = null,
 )

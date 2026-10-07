@@ -2,7 +2,8 @@ package seg3102.carhms.application.usecases
 
 import seg3102.carhms.application.dtos.queries.HikeQueryDto
 import seg3102.carhms.application.dtos.queries.HikeInfoDto
+import java.util.UUID
 
 interface BrowseHikes {
-    fun browseHikes(hikeQuery: HikeQueryDto): HikeInfoDto
+    fun browseHikes(hikerId: UUID? = null, hikeQuery: HikeQueryDto): List<HikeInfoDto>?
 }
