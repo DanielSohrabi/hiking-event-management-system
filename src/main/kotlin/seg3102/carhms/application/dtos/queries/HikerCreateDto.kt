@@ -1,4 +1,4 @@
-package application.dtos.queries
+package seg3102.carhms.application.dtos.queries
 
 import seg3102.carhms.application.dtos.queries.AddressCreateDto
 import java.time.LocalDate
