@@ -6,4 +6,4 @@ Feature: Close Hike
         When the application command closeHike is invoked
         Then the hike is displayed as "closed" within the system
         And hikers are unable to sign up for this hike
-        And organizers and administrators are unable to change the status to "cancelled"
+        And hikers who have already signed up for the hike are unable to cancel their sign-up
