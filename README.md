@@ -1,4 +1,4 @@
-# SEG 3102 CAR-HMS project: Group N
+# SEG 3102 CAR-HMS project: Group 17
 
 (Edit this file as needed, delete the unused rows of the team table, then remove this sentence.)
 
