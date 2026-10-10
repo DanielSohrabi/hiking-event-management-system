@@ -1,10 +1,8 @@
 # SEG 3102 CAR-HMS project: Group 17
 
-(Edit this file as needed, delete the unused rows of the team table, then remove this sentence.)
-
 ## Project overview
 
-Provide a one-sentence overview of your project here.
+The project is the development of a web-based application for the Cairn Hiking Club to manage hiking events, match members to hikes suited to their skill levels, and share event information with both club members and the general public.
 
 This repository holds the group's work on the Cairn Hiking Event Management System (CAR-HMS).
 
