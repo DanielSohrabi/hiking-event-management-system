@@ -13,7 +13,3 @@ data class HikerInfoDto(
     val emergencyContactNum: String,
     val skillLevel: SkillLevel
 )
-
-enum class SkillLevel {
-    BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
-}

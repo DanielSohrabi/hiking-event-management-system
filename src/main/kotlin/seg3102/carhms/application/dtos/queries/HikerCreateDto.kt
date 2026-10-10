@@ -16,17 +16,4 @@ data class HikerCreateDto(
     val emergencyContactPhone: String,
     val skillLevel: SkillLevel,
     val membershipStatus: MembershipStatus = MembershipStatus.ACTIVE
-)
-
-enum class SkillLevel {
-    BEGINNER,
-    INTERMEDIATE,
-    ADVANCED,
-    EXPERT
-}
-
-enum class MembershipStatus {
-    ACTIVE,
-    EXPIRED,
-    SUSPENDED
-}
+)

@@ -18,11 +18,4 @@ data class HikeInfoDto(
     val registrationDeadline: LocalDateTime,
     val capacity: Int,
     val difficulty: DifficultyLevel
-)
-
-enum class DifficultyLevel {
-    EASY,
-    MODERATE,
-    DIFFICULT,
-    MOST_DIFFICULT
-}
+)

@@ -7,8 +7,4 @@ data class CertificationInfoDto(
     val issueDate: LocalDate,
     val expiryDate: LocalDate,
     val organizerLevel: OrganizerLevel
-)
-
-enum class OrganizerLevel {
-    EASY, MODERATE, DIFFICULT, EXPERT
-}
+)

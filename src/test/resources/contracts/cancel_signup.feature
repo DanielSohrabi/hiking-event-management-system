@@ -1,7 +1,7 @@
 Feature: Cancel Sign-Up
 
     Scenario: Cancel a confirmed sign-up on a full hike with a waitlist
-        Given a signed-in hiker
+        Given the hiker is signed in
         And the hike is full
         And the registration deadline has not passed
         And the hiker's sign-up status is confirmed
@@ -11,7 +11,7 @@ Feature: Cancel Sign-Up
         And the first waitlisted hiker's sign-up status is changed to confirmed
 
     Scenario: Cancel a confirmed sign-up on a full hike with no waitlist
-        Given a signed-in hiker
+        Given the hiker is signed in
         And the hike is full
         And the registration deadline has not passed
         And the hiker's sign-up status is confirmed
@@ -21,7 +21,7 @@ Feature: Cancel Sign-Up
         And the hike status is changed to open
 
     Scenario: Cancel a confirmed sign-up on an open hike
-        Given a signed-in hiker
+        Given the hiker is signed-in
         And the hike is open
         And the registration deadline has not passed
         And the hiker's sign-up status is confirmed
@@ -29,7 +29,7 @@ Feature: Cancel Sign-Up
         Then the hiker's sign-up status is changed to cancelled
 
     Scenario: Cancel a waitlisted sign-up
-        Given a signed-in hiker
+        Given the hiker is signed-in
         And the hike is full
         And the registration deadline has not passed
         And the hiker's sign-up status is waitlisted
