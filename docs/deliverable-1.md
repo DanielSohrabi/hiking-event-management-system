@@ -101,7 +101,7 @@ _Figure 1: System context diagram of PathFinder._
 
 **Classification:** Generic
 
-**Rationale:** Setting up a notification system for the user is a low-complexity task, but the existing solutions out there are not tailored to the hiking management system and need to be developed in-house.
+**Rationale:** Setting up a notification system for the user is a standardized procedure for all systems. The system will make use of a pre-existing, widely used solution. It is high complexity and low volatility, and is usually outsourced.
 
 ### 6.4. Report Generation System (Abdul)
 
