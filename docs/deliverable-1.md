@@ -79,11 +79,11 @@ _Figure 1: System context diagram of PathFinder._
 | ----------------------------- | -------------- | --------------- |
 | Hiker Event Management System | Core           | Ruqyyah         |
 | User Authentication           | Generic        | Daniel          |
-| Notification System           | Supporting     | Sam             |
+| Notification System           | Generic        | Samarventhan    |
 | Report Generation System      | Supporting     | Abdul           |
 | Profile Management            | Supporting     | Rayhan          |
 | Trail Information Management  | Supporting     | Abdul           |
-| Weather Forecast Retrieval    | Generic        | Sam             |
+| Weather Forecast Retrieval    | Generic        | Samarventhan    |
 
 ### 6.1. Hiker Event Management System (Ruqyyah)
 
@@ -97,9 +97,9 @@ _Figure 1: System context diagram of PathFinder._
 
 **Rationale:** User authentication is a standardized procedure for all systems that are user-based. The system will make use of a pre-existing, widely used solution. It is high complexity and low volatility, and is usually outsourced.
 
-### 6.3. Notification System (Sam)
+### 6.3. Notification System (Samarventhan)
 
-**Classification:** Supporting
+**Classification:** Generic
 
 **Rationale:** Setting up a notification system for the user is a low-complexity task, but the existing solutions out there are not tailored to the hiking management system and need to be developed in-house.
 
@@ -121,7 +121,7 @@ _Figure 1: System context diagram of PathFinder._
 
 **Rationale:** The club organizes events based on paths managed by the NCC. Since the information on the trails and their relevant data is reliant on the NCC, this subdomain is a supporting subdomain, as it would have to be developed in-house with custom data.
 
-### 6.7. Weather Forecast Retrieval (Sam)
+### 6.7. Weather Forecast Retrieval (Samarventhan)
 
 **Classification:** Generic
 
@@ -171,7 +171,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Extension**     | 2a. The system verifies that the credentials are incorrect and prompts the user to enter valid credentials.                                 |
 | **Postcondition** | The user is signed in and is allowed to use the functionality of the system in accordance with their role.                                  |
 
-### 7.5. Sign Out (Sam)
+### 7.5. Sign Out (Samarventhan)
 
 | Use Case          | Sign Out                                                                |
 | ----------------- | ----------------------------------------------------------------------- |
@@ -181,7 +181,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Extension**     | N/A                                                                     |
 | **Postcondition** | The user is logged out of the system.                                   |
 
-### 7.6. Sign Up for Hike (Sam)
+### 7.6. Sign Up for Hike (Samarventhan)
 
 | Use Case          | Sign Up for Hike                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
