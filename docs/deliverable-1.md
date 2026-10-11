@@ -208,7 +208,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Primary Actor** | Hike organizer or an Administrator                                                                                                                                                                                                         |
 | **Precondition**  | The user is signed in and authorized to cancel the hike. The hike has not started and is not already cancelled; it may be open, full, or closed.                                                                                           |
 | **Steps**         | 1. The user selects the hike, gives a reason, and confirms cancellation.<br>2. The system cancels the hike and all confirmed or waitlisted sign-ups and records who cancelled it.<br>3. The system emails affected hikers with the reason. |
-| **Extensions**    | The system rejects unauthorized requests or cancellation after the hike starts.<br>A missing reason must be supplied.<br>If email delivery fails, the cancellation remains effective and notifications are retried.                        |
+| **Extensions**    | 2a. The system rejects unauthorized requests or cancellation after the hike starts.<br>3a. If email delivery fails, the cancellation remains effective and notifications are retried.                        |
 | **Postcondition** | The hike and its sign-ups are cancelled, and affected hikers are notified. The cancelling user and reason are recorded.                                                                                                                    |
 
 ### 7.9. Update Hiker (Abdul)
@@ -248,7 +248,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Primary Actor** | Administrator                                                                                                                                                                                                                                |
 | **Precondition**  | The user is signed in as an administrator.                                                                                                                                                                                                   |
 | **Steps**         | 1. The administrator selects a trail and enters a start and end date.<br>2. The system validates the request and retrieves matching hikes.<br>3. The system displays the number of hikes, participants, and cancelled hikes for that period. |
-| **Extensions**    | Invalid trail or dates: the system requests corrections.<br>No matching hikes: the report shows zero totals.<br>If records cannot be retrieved, the system displays an error instead of an incomplete report.                                |
+| **Extensions**    | 2a. Invalid trail or dates: the system requests corrections. No matching hikes: the report shows zero totals.<br>3a. If records cannot be retrieved, the system displays an error instead of an incomplete report.                                |
 | **Postcondition** | The requested trail usage report is displayed. No existing records are changed.                                                                                                                                                              |
 
 ---
