@@ -1,6 +1,6 @@
-# Profile Management Sub-Domain
+# Notification System Sub-Domain
 
-- **Category**: Supporting
+- **Category**: Generic
 - **Description**
 
   Concepts related to notifying users. Captures the automated communication processes required to keep users informed, such as dispatching confirmation emails, waitlist position updates, cancellation alerts, and hike reminders.
