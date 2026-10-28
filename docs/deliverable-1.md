@@ -56,13 +56,12 @@ The purpose of this document is to introduce the team members and their roles, a
 
 The following assumptions apply to the system use cases (including Create Hike, Cancel Hike, Register Hiker, Cancel Sign-Up, Browse Hikes, and Generate Trail Usage Report):
 
-- NCC outages use cached trail data where sufficient for validation.
 - Failed cancellation emails are retained for retry without reversing the cancellation.
 - Reports use scheduled hike dates and include both boundary dates.
 - Total hikes include cancelled hikes, which are also counted separately. Participants are confirmed sign-ups on non-cancelled hikes, not verified attendance; the same person on two hikes counts twice.
 - Waitlisted hikers are automatically promoted to confirmed status immediately when a spot opens, without requiring an explicit confirmation response.
 - When a user browses hikes with no search criteria, the matching open hikes are returned sorted by date.
-- The trail information published by the NCC is stored in the system and updated periodically so that the system doesn’t query NCC every time when a use case runs. 
+- The trail information published by the NCC is cached in the system and updated periodically so that the system doesn’t query NCC whenever a use case runs. 
 - The system contains the invitation codes that the club issues and they can only be used once.
 - A hiker can have at most one confirmed or waitlisted sign-up for a hike
 - Map hiker skill level to NCC provided difficulties. Beginner is easy, intermediate is moderate, advanced is difficult, and expert is most difficult.
