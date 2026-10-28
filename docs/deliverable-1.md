@@ -62,6 +62,17 @@ The following assumptions apply to the system use cases (including Create Hike, 
 - Total hikes include cancelled hikes, which are also counted separately. Participants are confirmed sign-ups on non-cancelled hikes, not verified attendance; the same person on two hikes counts twice.
 - Waitlisted hikers are automatically promoted to confirmed status immediately when a spot opens, without requiring an explicit confirmation response.
 - When a user browses hikes with no search criteria, the matching open hikes are returned sorted by date.
+- The trail information published by the NCC is stored in the system and updated periodically so that the system doesn’t query NCC every time when a use case runs. 
+- The system contains the invitation codes that the club issues and they can only be used once.
+- A hiker can have at most one confirmed or waitlisted sign-up for a hike
+- Map hiker skill level to NCC provided difficulties. Beginner is easy, intermediate is moderate, advanced is difficult, and expert is most difficult.
+- A hiker chooses their own password when registering for the system.
+- Administrator accounts are set up outside the use cases.
+- Steps that no user performs themselves like closing the deadline are triggered by the system with an event.
+- Each change to a hike’s status causes a domain event that notes down who performed it
+- Completed comes from the hike date.
+- When a hike is cancelled, there is no reminder sent for that hike.
+
 
 ---
 
