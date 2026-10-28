@@ -87,7 +87,7 @@ _Figure 1: System context diagram of PathFinder._
 
 | Sub-domain                    | Classification | Implemented by: |
 | ----------------------------- | -------------- | --------------- |
-| Hiker Event Management System | Core           | Ruqyyah         |
+| Hikes                         | Core           | Ruqyyah         |
 | User Authentication           | Generic        | Daniel          |
 | Notification System           | Generic        | Samarventhan    |
 | Report Generation System      | Supporting     | Abdul           |
@@ -95,11 +95,11 @@ _Figure 1: System context diagram of PathFinder._
 | Trail Information Management  | Supporting     | Abdul           |
 | Weather Forecast Retrieval    | Generic        | Samarventhan    |
 
-### 6.1. Hiker Event Management System (Ruqyyah)
+### 6.1. Hikes (Ruqyyah)
 
 **Classification:** Core
 
-**Rationale:** An event management system offering event matching for members based on their skill level and schedule. This feature is the system's key differentiator compared to pre-existing solutions and provides a competitive advantage, hence making it a core subdomain.
+**Rationale:** Hikes and their lifecycle, sign-ups, waitlist, matching hikes to skill levels and schedules. This feature is the system's key differentiator compared to pre-existing solutions and provides a competitive advantage, hence making it a core subdomain.
 
 ### 6.2. User Authentication (Daniel)
 
