@@ -1,4 +1,4 @@
-# Trail Information Management Sub-Domain
+# Trail Sub-Domain
 
 - **Category**: Supporting
 - **Description**

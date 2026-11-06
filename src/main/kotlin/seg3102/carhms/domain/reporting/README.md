@@ -1,4 +1,4 @@
-# Report Generation Sub-Domain
+# Reporting Sub-Domain
 
 - **Category**: Supporting
 - **Description**
