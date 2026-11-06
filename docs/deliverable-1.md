@@ -44,7 +44,7 @@ The purpose of this document is to introduce the team members and their roles, a
 
 | Team Member  | Role        | Description                                                                                                                                                                                                                                                                                             |
 | ------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abdul        | Team Member | • System context diagram<br>• Use case analysis, application commands, DTOs, and feature file contracts for the **Cancel Sign-Up** and **Update Hiker** use cases<br>• Created packages and README for the **Report Generation** and **Trail Information Management** subdomains                        |
+| Abdul        | Team Member | • System context diagram<br>• Use case analysis, application commands, DTOs, and feature file contracts for the **Cancel Sign-Up** and **Update Hiker** use cases<br>• Created packages and README for the **Reporting** and **Trail** subdomains                        |
 | Samarventhan | Team Member | • Bonus: Requirements analysis<br>• Assumptions<br>• Use case analysis, application commands, and feature file contracts for the **Sign Out** and **Sign Up for Hike** use cases<br>• Created README for the **Notification System** and **Weather Forecast Retrieval** subdomains                      |
 | Daniel       | Team Member | • Bonus: Requirements analysis<br>• Use case analysis and assumptions, application commands, DTOs, and feature file contracts for the **Browse Hikes**, **Register Hiker**, and **Sign In** use cases<br>• Created packages and README for the **User Authentication** subdomain                        |
 | Rayhan       | Team Member | • Bonus: Requirements analysis<br>• Setting up Spring Boot with Kotlin in the repository<br>• Use case analysis, application commands, and feature file contracts for the **Close Hike** and **Send Hike Reminder** use cases<br>• Created packages and README for the **Profile Management** subdomain |
@@ -90,7 +90,7 @@ _Figure 1: System context diagram of PathFinder._
 | Hikes                         | Core           | Ruqyyah         |
 | User Authentication           | Generic        | Daniel          |
 | Notification System           | Generic        | Samarventhan    |
-| Report Generation System      | Supporting     | Abdul           |
+| Reporting     | Supporting     | Abdul           |
 | Profile Management            | Supporting     | Rayhan          |
 | Trail | Supporting     | Abdul           |
 | Weather Forecast Retrieval    | Generic        | Samarventhan    |
@@ -113,7 +113,7 @@ _Figure 1: System context diagram of PathFinder._
 
 **Rationale:** Setting up a notification system for the user is a standardized procedure for all systems. The system will make use of a pre-existing, widely used solution. It is high complexity and low volatility, and is usually outsourced.
 
-### 6.4. Report Generation System (Abdul)
+### 6.4. Reporting (Abdul)
 
 **Classification:** Supporting
 
@@ -125,7 +125,7 @@ _Figure 1: System context diagram of PathFinder._
 
 **Rationale:** Profile Management is a supporting subdomain responsible for managing all user identities, personal details, membership statuses, and skill/leadership qualifications throughout a user's lifecycle in the club.
 
-### 6.6. Trail Information Management (Abdul)
+### 6.6. Trail (Abdul)
 
 **Classification:** Supporting
 
