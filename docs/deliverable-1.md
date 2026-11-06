@@ -92,7 +92,7 @@ _Figure 1: System context diagram of PathFinder._
 | Notification System           | Generic        | Samarventhan    |
 | Report Generation System      | Supporting     | Abdul           |
 | Profile Management            | Supporting     | Rayhan          |
-| Trail Information Management  | Supporting     | Abdul           |
+| Trail | Supporting     | Abdul           |
 | Weather Forecast Retrieval    | Generic        | Samarventhan    |
 
 ### 6.1. Hikes (Ruqyyah)
