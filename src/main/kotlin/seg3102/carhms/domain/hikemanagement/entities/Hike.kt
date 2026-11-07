@@ -28,11 +28,11 @@ class Hike(
         TODO("Not yet implemented")
     }
 
-    fun cancelSignup(signupId: UUID): Boolean {
+    fun cancelSignUp(signUpId: UUID): Boolean {
         TODO("Not yet implemented")
     }
 
-    fun getSignupStatus(signupId: UUID): String {
+    fun getSignUpStatus(signUpId: UUID): SignUpStatus {
         TODO("Not yet implemented")
     }
 }
