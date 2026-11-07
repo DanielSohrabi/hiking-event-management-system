@@ -6,6 +6,6 @@ import java.util.UUID
 class CancelledSignup(
     val id: UUID,
     val occurredOn: LocalDateTime,
-    val signupId: UUID
+    val signUpId: UUID
 )
 
