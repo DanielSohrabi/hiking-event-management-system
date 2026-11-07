@@ -1,8 +1,10 @@
 package seg3102.carhms.domain.hikemanagement.entities
 
+import seg3102.carhms.domain.hikemanagement.events.HikeEvent
 import seg3102.carhms.domain.hikemanagement.valueobjects.Cancellation
 import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSchedule
 import seg3102.carhms.domain.hikemanagement.valueobjects.MeetingPoint
+import java.time.LocalDateTime
 import java.util.UUID
 
 class Hike(
@@ -21,6 +23,10 @@ class Hike(
 ) {
     val remainingSpots: Int
         get() = capacity - signUps.count { it.status == SignUpStatus.CONFIRMED }
+
+    fun cancel(userId: UUID, reason: String, now: LocalDateTime): List<HikeEvent> {
+        TODO("Not yet implemented")
+    }
 
     fun cancelSignup(signupId: UUID): Boolean {
         TODO("Not yet implemented")
