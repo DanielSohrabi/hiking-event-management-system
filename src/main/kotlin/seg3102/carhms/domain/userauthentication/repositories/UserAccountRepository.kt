@@ -4,6 +4,6 @@ import seg3102.carhms.domain.userauthentication.entities.UserAccount
 import java.util.UUID
 
 interface UserAccountRepository {
-    fun getByEmail(userAccountId: UUID): UserAccount?
-    fun save(userAccount: UserAccount)
+    fun findByEmail(userAccountId: UUID): UserAccount?
+    fun add(userAccount: UserAccount)
 }
