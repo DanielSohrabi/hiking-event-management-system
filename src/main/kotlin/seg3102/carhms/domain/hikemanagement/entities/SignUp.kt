@@ -8,6 +8,10 @@ class SignUp(
     val hikerId: UUID,
     val joinedAt: LocalDateTime,
     var status: SignUpStatus
-)
+) {
+    fun cancel() {
+        TODO("Not yet implemented")
+    }
+}
 
 enum class SignUpStatus { CONFIRMED, WAITLISTED, CANCELLED }
