@@ -13,6 +13,7 @@ import org.junit.platform.suite.api.Suite
 @SelectClasspathResource("contracts/close_hike.feature")
 @SelectClasspathResource("contracts/send_hike_reminder.feature")
 @SelectClasspathResource("contracts/sign_up_for_hike.feature")
+@SelectClasspathResource("contracts/cancel_signup.feature")
 @ConfigurationParameter(
     key = Constants.GLUE_PROPERTY_NAME,
     value = "seg3102.carhms.contracts"

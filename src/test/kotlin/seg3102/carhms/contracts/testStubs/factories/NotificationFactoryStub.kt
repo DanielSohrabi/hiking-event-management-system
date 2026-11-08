@@ -37,7 +37,17 @@ class NotificationFactoryStub : NotificationFactory {
         NotificationType("HIKE_REMINDER")
     )
 
-    override fun createWaitListPromotion(promotedSignUpId: UUID): Notification {
-        TODO("Not yet implemented")
-    }
+    override fun createWaitListPromotion(promotedSignUpId: UUID) = Notification(
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        LocalDateTime.now(),
+        "waitlisted@example.com",
+        NotificationContent(
+            "Waitlist Promotion",
+            "A spot has opened up and your sign-up has been confirmed.",
+            false
+        ),
+        NotificationType("WAITLIST_PROMOTION")
+    )
 }
