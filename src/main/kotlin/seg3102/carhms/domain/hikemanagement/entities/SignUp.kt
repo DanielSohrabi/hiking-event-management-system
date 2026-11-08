@@ -10,7 +10,7 @@ class SignUp(
     var status: SignUpStatus
 ) {
     fun cancel() {
-        TODO("Not yet implemented")
+        this.status = SignUpStatus.CANCELLED
     }
 }
 

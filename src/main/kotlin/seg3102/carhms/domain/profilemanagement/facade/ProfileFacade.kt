@@ -4,10 +4,15 @@ import seg3102.carhms.domain.profilemanagement.entities.Hiker
 import seg3102.carhms.application.dtos.queries.MembershipStatus
 import seg3102.carhms.application.dtos.queries.SkillLevel
 import seg3102.carhms.application.dtos.queries.HikerInfoDto
+import seg3102.carhms.application.dtos.queries.CertificationInfoDto
+import seg3102.carhms.application.dtos.queries.StatusInfoDto
 import java.util.UUID
 
 interface ProfileFacade {
-    fun getHiker(hikerId: UUID): Hiker?
+    fun getUser(hikerId: UUID): Hiker?
+    fun updateHiker(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean
+    fun recordLeaderCertification(hikerId: UUID, certificationInfo: CertificationInfoDto)
+    fun updateMembershipStatus(hikerId: UUID, statusInfo: StatusInfoDto)
     fun getHikerEmailAddress(hikerId: UUID): String?
     fun getMembershipStatus(hikerId: UUID): String?
     fun getHikerSkillLevel(hikerId: UUID): String?

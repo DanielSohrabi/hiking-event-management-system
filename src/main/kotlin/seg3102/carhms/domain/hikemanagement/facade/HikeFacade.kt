@@ -5,8 +5,8 @@ import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import java.util.UUID
 
 interface HikeFacade {
-    fun getHikeStatus(hikeId: UUID): HikeStatus
-    fun getSignupStatus(hikeId: UUID, signUpId: UUID): SignUpStatus
-    fun cancelSignUp(hikeId: UUID, signUpId: UUID): Boolean
+    fun getHikeStatus(hikeId: UUID): HikeStatus?
+    fun getSignUpStatus(hikeId: UUID, signUpId: UUID): SignUpStatus?
+    fun cancelSignUp(hikeId: UUID, signUpId: UUID): UUID?
 }
 

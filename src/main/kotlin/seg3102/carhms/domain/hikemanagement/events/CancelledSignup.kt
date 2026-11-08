@@ -1,11 +1,11 @@
 package seg3102.carhms.domain.hikemanagement.events
 
+import seg3102.carhms.domain.common.DomainEvent
 import java.time.LocalDateTime
 import java.util.UUID
 
-class CancelledSignup(
+class CancelledSignUp(
     val id: UUID,
     val occurredOn: LocalDateTime,
     val signUpId: UUID
-)
-
+) : DomainEvent
