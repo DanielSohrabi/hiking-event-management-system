@@ -1,0 +1,72 @@
+package seg3102.carhms.domain.profilemanagement.facade.impl
+
+import seg3102.carhms.application.dtos.queries.CertificationInfoDto
+import seg3102.carhms.application.dtos.queries.HikerInfoDto
+import seg3102.carhms.application.dtos.queries.MembershipStatus
+import seg3102.carhms.application.dtos.queries.SkillLevel
+import seg3102.carhms.application.dtos.queries.StatusInfoDto
+import seg3102.carhms.application.services.DomainEventEmitter
+import seg3102.carhms.domain.profilemanagement.entities.Hiker
+import seg3102.carhms.domain.profilemanagement.events.CertificationUpdated
+import seg3102.carhms.domain.profilemanagement.events.HikerInfoUpdated
+import seg3102.carhms.domain.profilemanagement.events.StatusInfoUpdated
+import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
+import seg3102.carhms.domain.profilemanagement.factories.HikerFactory
+import seg3102.carhms.domain.profilemanagement.repositories.HikerRepository
+import java.time.LocalDateTime
+import java.util.UUID
+
+class ProfileFacadeImpl(
+    private val hikerRepository: HikerRepository,
+    private val hikerFactory: HikerFactory,
+    private val eventEmitter: DomainEventEmitter
+) : ProfileFacade {
+
+    override fun getUser(hikerId: UUID): Hiker? {
+        return hikerRepository.find(hikerId)
+    }
+
+    override fun updateHiker(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean {
+        val hiker = hikerRepository.find(hikerId) ?: return false
+        hiker.updateHikerInfo(hikerInfo)
+        hikerRepository.save(hiker)
+        eventEmitter.emit(HikerInfoUpdated(UUID.randomUUID(), LocalDateTime.now(), hikerId))
+        return true
+    }
+
+    override fun recordLeaderCertification(hikerId: UUID, certificationInfo: CertificationInfoDto) {
+        val hiker = hikerRepository.find(hikerId) ?: return
+        val cert = hikerFactory.createLeaderCertification(certificationInfo)
+        hiker.setLeaderCertification(cert)
+        hiker.setOrganizerLevel(certificationInfo.organizerLevel)
+        hikerRepository.save(hiker)
+        eventEmitter.emit(CertificationUpdated(UUID.randomUUID(), LocalDateTime.now(), hikerId))
+    }
+
+    override fun updateMembershipStatus(hikerId: UUID, statusInfo: StatusInfoDto) {
+        val hiker = hikerRepository.find(hikerId) ?: return
+        hiker.updateMembershipStatus(statusInfo)
+        hikerRepository.save(hiker)
+        eventEmitter.emit(StatusInfoUpdated(UUID.randomUUID(), LocalDateTime.now(), hikerId))
+    }
+
+    override fun getHikerEmailAddress(hikerId: UUID): String? {
+        TODO("Not yet implemented")
+    }
+
+    override fun getMembershipStatus(hikerId: UUID): String? {
+        TODO("Not yet implemented")
+    }
+
+    override fun getHikerSkillLevel(hikerId: UUID): String? {
+        TODO("Not yet implemented")
+    }
+
+    override fun validateHiker(hikerId: UUID): Pair<MembershipStatus, SkillLevel>? {
+        TODO("Not yet implemented")
+    }
+
+    override fun registerHiker(hikerInfo: HikerInfoDto, accountId: UUID) {
+        TODO("Not yet implemented")
+    }
+}
