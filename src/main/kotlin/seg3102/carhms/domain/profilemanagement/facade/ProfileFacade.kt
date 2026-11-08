@@ -16,7 +16,7 @@ interface ProfileFacade {
     fun updateMembershipStatus(hikerId: UUID, statusInfo: StatusInfoDto)
     fun getHikerEmailAddress(hikerId: UUID): String?
     fun getMembershipStatus(hikerId: UUID): String?
-    fun getHikerSkillLevel(hikerId: UUID): String?
+    fun getHikerSkillLevel(hikerId: UUID): SkillLevel?
     fun validateHiker(hikerId: UUID): Pair<MembershipStatus, SkillLevel>?
     fun registerHiker(hikerInfo: HikerCreateDto, accountId: UUID): UUID?
 }

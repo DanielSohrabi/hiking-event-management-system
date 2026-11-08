@@ -1,5 +1,7 @@
 package seg3102.carhms.domain.hikemanagement.facade.impl
 
+import seg3102.carhms.application.dtos.queries.HikeQueryDto
+import seg3102.carhms.application.dtos.queries.SkillLevel
 import seg3102.carhms.application.services.DomainEventEmitter
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
@@ -58,5 +60,12 @@ class HikeFacadeImpl(
         hikeRepository.save(hike)
         eventEmitter.emit(HikeClosed(UUID.randomUUID(), LocalDateTime.now(), hikeId))
         return true
+    }
+    
+    override fun queryHike(hikeQuery: HikeQueryDto, skillLevel: SkillLevel?): List<Hike>? {
+        if (hikeQuery.trailName == null && hikeQuery.date == null && hikeQuery.difficulty == null) {
+            return hikeRepository.findByQuery(hikeQuery, skillLevel)
+        }
+        return hikeRepository.findByDateAsc(skillLevel)
     }
 }
