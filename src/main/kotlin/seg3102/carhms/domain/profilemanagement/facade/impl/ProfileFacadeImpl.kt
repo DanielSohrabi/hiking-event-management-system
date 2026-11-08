@@ -51,7 +51,7 @@ class ProfileFacadeImpl(
     }
 
     override fun getHikerEmailAddress(hikerId: UUID): String? {
-        TODO("Not yet implemented")
+        return hikerRepository.find(hikerId)?.email
     }
 
     override fun getMembershipStatus(hikerId: UUID): String? {

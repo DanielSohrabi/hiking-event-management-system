@@ -28,6 +28,10 @@ class Hike(
         TODO("Not yet implemented")
     }
 
+    fun closeHike() {
+        status = HikeStatus.CLOSED
+    }
+
     fun cancelSignUp(signUpId: UUID): UUID? {
         val targetSignUp = signUps.find { it.id == signUpId } ?: return null
         if (targetSignUp.status == SignUpStatus.CANCELLED) return null
