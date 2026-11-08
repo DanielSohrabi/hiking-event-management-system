@@ -15,5 +15,6 @@ data class HikerCreateDto(
     val emergencyContactName: String,
     val emergencyContactPhone: String,
     val skillLevel: SkillLevel,
-    val membershipStatus: MembershipStatus = MembershipStatus.ACTIVE
-)
+    val membershipStatus: MembershipStatus = MembershipStatus.ACTIVE,
+    val legalGuardianName: String?
+)
