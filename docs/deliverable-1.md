@@ -149,7 +149,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Precondition**  | N/A                                                                                                                                                                                                                                                                                                           |
 | **Steps**         | 1. The user chooses to browse hikes by searching by hike trail name, date, and difficulty, or chooses to list all open hikes sorted by date.<br>2. The system retrieves and displays the open hikes that match the user's search, showing hike information, the organizer, and the number of remaining spots. |
 | **Extension**     | 2a. The user is signed in: the system retrieves and displays the open hikes that match the user's search, showing hike information, the organizer, and the number of remaining spots, for hikes matching their skill level.                                                                                   |
-| **Postcondition** | None |
+| **Postcondition** | N/A |
 
 ### 7.2. Create Hike (Ruqyyah)
 
