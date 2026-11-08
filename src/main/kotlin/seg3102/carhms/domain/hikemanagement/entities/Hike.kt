@@ -28,7 +28,18 @@ class Hike(
         get() = capacity - signUps.count { it.status == SignUpStatus.CONFIRMED }
 
     fun cancel(userId: UUID, reason: String, now: LocalDateTime): List<HikeEvent> {
-        TODO("Not yet implemented")
+        require(now < schedule.startDate && status != HikeStatus.CANCELLED) { "Hike cannot be cancelled" }
+        require(reason.isNotBlank()) { "Cancellation reason is required" }
+        val details = Cancellation(userId, reason, now)
+        val events = mutableListOf<HikeEvent>()
+        signUps.filter { it.status != SignUpStatus.CANCELLED }.forEach {
+            it.cancel()
+            events.add(HikeEvent(id, "SignUpCancelled", now, userId, it.id, it.hikerId))
+        }
+        status = HikeStatus.CANCELLED
+        cancellation = details
+        events.add(HikeEvent(id, "HikeCancelled", now, userId))
+        return events
     }
 
     fun closeHike() {

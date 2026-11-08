@@ -1,5 +1,11 @@
 package seg3102.carhms.contracts.steps
 
+import seg3102.carhms.contracts.testStubs.HikeFixture
+import seg3102.carhms.domain.hikemanagement.valueobjects.Cancellation
+import kotlin.test.assertNull
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotEquals
+
 import io.cucumber.java.Before
 import io.cucumber.java.en.And
 import io.cucumber.java.en.Given
@@ -39,6 +45,7 @@ import java.time.Duration
 import java.util.UUID
 
 class StepsDefinition {
+    private lateinit var hikeScenario: HikeFixture
     private lateinit var hikeRepository: HikeRepositoryStub
     private lateinit var trailRepository: TrailRepositoryStub
     private lateinit var hikerRepository: HikerRepositoryStub
@@ -63,7 +70,8 @@ class StepsDefinition {
         weatherService = WeatherServiceStub()
 
         val eventEmitter = EventEmitterStub()
-        hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter)
+        hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter, HikeFactoryStub())
+        hikeScenario = HikeFixture(hikeRepository, eventEmitter, hikeFacade)
         val trailFacade = TrailFacadeImpl(trailRepository)
         profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         val weatherFacade = WeatherFacadeImpl(
@@ -202,5 +210,248 @@ class StepsDefinition {
     @Then("the email includes a warning")
     fun emailIncludesWarning() {
         assertTrue(emailService.messages.all { it.second.contains("Warning") })
+    }
+
+    @Given("a signed-in approved hiking organizer")
+    fun organizer() {
+        assertNotNull(hikeScenario.qualification)
+    }
+
+    @Given("complete hike information for an NCC trail where hiking is permitted")
+    fun complete() {
+        assertTrue(hikeScenario.trail!!.hikingPermitted)
+    }
+
+    @Given("the hike date is within the trail's open season")
+    fun season() {
+        assertEquals("January", hikeScenario.trail!!.openSeason.startMonth)
+    }
+
+    @Given("the registration deadline is no more than two weeks before the hike date")
+    fun deadline() {
+        assertTrue(hikeScenario.info.registrationDeadline >= hikeScenario.info.startDate.atTime(hikeScenario.info.startTime).minusWeeks(2))
+    }
+
+    @Given("the organizer's certification is valid on the hike date")
+    fun certification() {
+        assertTrue(hikeScenario.qualification!!.expiryDate >= hikeScenario.info.startDate)
+    }
+
+    @Given("the organizer's level is at least the trail's difficulty")
+    fun level() {
+        assertTrue(hikeScenario.qualification!!.level.ordinal >= hikeScenario.trail!!.difficulty.ordinal)
+    }
+
+    @Given("the hike information is incomplete or violates the trail, season, or deadline requirements")
+    fun invalid() {
+        hikeScenario.info = hikeScenario.info.copy(title = "")
+    }
+
+    @Given("the organizer's certification expires before the hike date or their level is below the trail's difficulty")
+    fun expired() {
+        hikeScenario.qualification = hikeScenario.qualification!!.copy(expiryDate = hikeScenario.info.startDate.minusDays(1))
+    }
+
+    @Given("valid hike information")
+    fun valid() {
+        assertTrue(hikeScenario.info.capacity > 0)
+    }
+
+    @Given("the NCC service is unavailable")
+    fun nccUnavailable() {
+        hikeScenario.refreshCachedTrail(null)
+    }
+
+    @Given("previously obtained NCC trail data is sufficient for validation")
+    fun cache() {
+        assertEquals(hikeScenario.info.trailId, hikeScenario.trail?.id)
+    }
+
+    @When("the application command createHike is invoked")
+    fun create() {
+        hikeScenario.invokeCreate()
+    }
+
+    @Then("a new hike is created with a unique identifier")
+    fun unique() {
+        assertNull(hikeScenario.error)
+        assertNotNull(hikeScenario.createdId)
+        assertEquals(1, hikeScenario.stored.size)
+        assertEquals(hikeScenario.createdId, hikeScenario.emitted.single().hikeId)
+        assertEquals("HikeCreated", hikeScenario.emitted.single().type)
+    }
+
+    @Then("the hike is initialized from the hike information")
+    fun initialized() {
+        val h = hikeScenario.stored.getValue(hikeScenario.createdId!!)
+        assertEquals(hikeScenario.info.title, h.title)
+        assertEquals(hikeScenario.info.description, h.description)
+        assertEquals(hikeScenario.info.trailId, h.trailId)
+        assertEquals(hikeScenario.info.capacity, h.capacity)
+        assertEquals(hikeScenario.info.startDate.atTime(hikeScenario.info.startTime), h.schedule.startDate)
+        assertEquals(hikeScenario.info.expectedDuration, h.schedule.duration)
+        assertEquals(hikeScenario.info.registrationDeadline, h.schedule.registrationDeadline)
+    }
+
+    @Then("the hike's difficulty and meeting point come from the trail")
+    fun trailSnapshot() {
+        val h = hikeScenario.stored.getValue(hikeScenario.createdId!!)
+        assertEquals(hikeScenario.trail!!.difficulty.name, h.difficulty)
+        assertEquals(hikeScenario.trail!!.trailRoute.startingLatitude, h.meetingPoint.latitude)
+        assertEquals(hikeScenario.trail!!.trailRoute.startingLongitude, h.meetingPoint.longitude)
+    }
+
+    @Then("the hike status is set to open")
+    fun open() {
+        assertNull(hikeScenario.error)
+        assertEquals(HikeStatus.OPEN, hikeScenario.stored.getValue(hikeScenario.createdId!!).status)
+    }
+
+    @Then("the organizer is recorded as the creator")
+    fun creator() {
+        assertEquals(hikeScenario.organizer, hikeScenario.stored.getValue(hikeScenario.createdId!!).creatorId)
+    }
+
+    @Then("the system reports a validation error")
+    fun validationError() {
+        assertTrue(hikeScenario.error is IllegalArgumentException)
+    }
+
+    @Then("no hike is created")
+    fun noCreate() {
+        assertTrue(hikeScenario.stored.isEmpty())
+        assertTrue(hikeScenario.emitted.isEmpty())
+    }
+
+    @Then("the system rejects the request")
+    fun rejected() {
+        assertNotNull(hikeScenario.error)
+    }
+
+    @Then("the hike is created using the previously obtained trail data")
+    fun cachedCreated() {
+        assertEquals(hikeScenario.info.trailId, hikeScenario.lastCacheLookup)
+        unique()
+        trailSnapshot()
+    }
+
+    @Given("a signed-in organizer of an existing hike")
+    fun owningOrganizer() {
+        hikeScenario.existing()
+    }
+
+    @Given("the hike has not started and is not already cancelled")
+    fun notStarted() {
+        assertTrue(hikeScenario.hike.schedule.startDate > hikeScenario.now)
+        assertNotEquals(HikeStatus.CANCELLED, hikeScenario.hike.status)
+    }
+
+    @Given("a cancellation reason is provided")
+    fun reason() {
+        assertTrue(hikeScenario.reason.isNotBlank())
+    }
+
+    @Given("a signed-in administrator")
+    fun admin() {
+        hikeScenario.actor = UUID.randomUUID()
+        hikeScenario.administrator = true
+    }
+
+    @Given("an existing hike whose registration deadline has passed")
+    fun deadlinePassed() {
+        hikeScenario.existing(closed = true)
+    }
+
+    @Given("the hike is closed and has not started")
+    fun closed() {
+        assertEquals(HikeStatus.CLOSED, hikeScenario.hike.status)
+        assertTrue(hikeScenario.hike.schedule.startDate > hikeScenario.now)
+    }
+
+    @Given("a signed-in user who is neither the hike's organizer nor an administrator")
+    fun stranger() {
+        hikeScenario.actor = UUID.randomUUID()
+    }
+
+    @Given("an existing hike")
+    fun existing() {
+        hikeScenario.existing()
+    }
+
+    @Given("an existing hike that has already started")
+    fun started() {
+        hikeScenario.existing(started = true)
+    }
+
+    @Given("an existing hike that has not started and is not already cancelled")
+    fun future() {
+        hikeScenario.existing()
+    }
+
+    @Given("email delivery is unavailable")
+    fun noEmail() {
+        hikeScenario.emailAvailable = false
+    }
+
+    @When("the application command cancelHike is invoked")
+    fun cancel() {
+        hikeScenario.invokeCancel()
+    }
+
+    @Then("the hike status is changed to cancelled")
+    fun cancelled() {
+        assertNull(hikeScenario.error)
+        assertEquals(HikeStatus.CANCELLED, hikeScenario.hike.status)
+        assertEquals(1, hikeScenario.emitted.count { it.type == "HikeCancelled" })
+    }
+
+    @Then("all confirmed and waitlisted sign-ups are changed to cancelled")
+    fun signupsCancelled() {
+        assertEquals(2, hikeScenario.hike.signUps.size)
+        assertTrue(hikeScenario.hike.signUps.all { it.status == SignUpStatus.CANCELLED })
+        assertEquals(2, hikeScenario.emitted.count { it.type == "SignUpCancelled" })
+    }
+
+    @Then("the cancelling user and reason are recorded")
+    fun recorded() {
+        assertEquals(Cancellation(hikeScenario.actor, hikeScenario.reason, hikeScenario.now), hikeScenario.hike.cancellation)
+    }
+
+    @Then("affected hikers are notified by email with the reason")
+    fun notified() {
+        assertEquals(hikeScenario.hike.signUps.map { it.hikerId }.toSet(), hikeScenario.sent.map { it.hikerId }.toSet())
+        assertTrue(hikeScenario.sent.all { it.reason == hikeScenario.reason && it.hikeId == hikeScenario.hike.id })
+    }
+
+    @Then("access is denied")
+    fun denied() {
+        assertTrue(hikeScenario.error is IllegalStateException)
+    }
+
+    @Then("the hike and its sign-ups remain unchanged")
+    fun unchanged() {
+        assertEquals(HikeStatus.FULL, hikeScenario.hike.status)
+        assertEquals(listOf(SignUpStatus.CONFIRMED, SignUpStatus.WAITLISTED), hikeScenario.hike.signUps.map { it.status })
+        assertNull(hikeScenario.hike.cancellation)
+        assertTrue(hikeScenario.emitted.isEmpty())
+        assertTrue(hikeScenario.sent.isEmpty())
+    }
+
+    @Then("the system rejects the cancellation")
+    fun cancelRejected() {
+        assertNotNull(hikeScenario.error)
+    }
+
+    @Then("the hike and its confirmed and waitlisted sign-ups are cancelled")
+    fun allCancelled() {
+        cancelled()
+        signupsCancelled()
+    }
+
+    @Then("failed notifications are retained for retry")
+    fun retries() {
+        assertTrue(hikeScenario.sent.isEmpty())
+        assertEquals(hikeScenario.hike.signUps.map { it.hikerId }.toSet(), hikeScenario.pending.map { it.hikerId }.toSet())
+        assertTrue(hikeScenario.pending.all { it.reason == hikeScenario.reason && it.hikeId == hikeScenario.hike.id })
     }
 }
