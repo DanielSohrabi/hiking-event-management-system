@@ -12,9 +12,13 @@ import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
 import seg3102.carhms.application.dtos.queries.AddressCreateDto
+import seg3102.carhms.application.dtos.queries.CertificationInfoDto
 import seg3102.carhms.application.dtos.queries.HikerCreateDto
+import seg3102.carhms.application.dtos.queries.HikerInfoDto
 import seg3102.carhms.application.dtos.queries.MembershipStatus
+import seg3102.carhms.application.dtos.queries.OrganizerLevel
 import seg3102.carhms.application.dtos.queries.SkillLevel
+import seg3102.carhms.application.dtos.queries.StatusInfoDto
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -22,6 +26,7 @@ import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.CloseHikeImpl
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
 import seg3102.carhms.application.usecases.impl.SendHikeReminderImpl
+import seg3102.carhms.application.usecases.impl.UpdateHikerImpl
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
 import seg3102.carhms.domain.hikemanagement.entities.SignUp
@@ -80,6 +85,12 @@ class StepsDefinition {
     private lateinit var currentSignUpId: UUID
     private var firstWaitlistedSignUp: SignUp? = null
     
+    private lateinit var updateHiker: UpdateHikerImpl
+    private lateinit var testAdminId: UUID
+    private lateinit var certInfo: CertificationInfoDto
+    private lateinit var statusInfo: StatusInfoDto
+    private lateinit var updatedHikerInfo: HikerInfoDto
+    
     // hiker create dto fields
     private lateinit var email: String
     private lateinit var invitationCode: String
@@ -122,6 +133,7 @@ class StepsDefinition {
         val trailFacade = TrailFacadeImpl(trailRepository)
         profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         registerHiker = RegisterHikerImpl(userAccountFacade, profileFacade)
+        updateHiker = UpdateHikerImpl(profileFacade)
         val weatherFacade = WeatherFacadeImpl(
             weatherService,
             WeatherForecastFactoryStub(),
@@ -816,5 +828,80 @@ class StepsDefinition {
     fun hikerReceivesWaitlistPosition() {
         assertEquals("signup@example.com", emailService.messages.single().first)
         assertTrue(emailService.messages.single().second.contains("waitlist position: 1"))
+    }
+
+    @Given("the administrator is signed-in")
+    fun administratorIsSignedIn() {
+        testAdminId = UUID.randomUUID()
+        hikerRepository.addEmail(testAdminId, "admin@example.com")
+    }
+
+    @Given("there is an existing hiker")
+    fun thereIsAnExistingHiker() = hikerIsSignedIn()
+
+    @When("the application command recordLeaderCertification is invoked")
+    fun invokeRecordLeaderCertification() {
+        certInfo = CertificationInfoDto("CERT-9876", dateOfBirth, dateOfBirth.plusYears(1), OrganizerLevel.MODERATE)
+        assertTrue(updateHiker.recordLeaderCertification(testAdminId, currentHikerId, certInfo))
+    }
+
+    @Then("a new leader certification is created")
+    fun leaderCertificationCreated() {
+        assertNotNull(hikerRepository.find(currentHikerId)?.certification)
+    }
+
+    @Then("the leader certification is initialized from the certification information")
+    fun leaderCertificationInitialized() {
+        val cert = assertNotNull(hikerRepository.find(currentHikerId)?.certification)
+        assertEquals(certInfo.certificateNumber, cert.certificateNumber)
+        assertEquals(certInfo.issueDate, cert.issueDate)
+        assertEquals(certInfo.expiryDate, cert.expiryDate)
+        assertEquals(certInfo.organizerLevel, cert.organizerLevel)
+    }
+
+    @Then("the leader certification is set as the hiker's certification")
+    fun leaderCertificationSetAsHikerCertification() {
+        val cert = assertNotNull(hikerRepository.find(currentHikerId)?.certification)
+        assertEquals(certInfo.certificateNumber, cert.certificateNumber)
+    }
+
+    @Then("the hiker's organizer level is set from the certification information")
+    fun hikerOrganizerLevelSet() {
+        assertEquals(certInfo.organizerLevel, hikerRepository.find(currentHikerId)?.organizerLevel)
+    }
+
+    @When("the application command updateMembershipStatus is invoked")
+    fun invokeUpdateMembershipStatus() {
+        statusInfo = StatusInfoDto(MembershipStatus.SUSPENDED)
+        assertTrue(updateHiker.updateMembershipStatus(testAdminId, currentHikerId, statusInfo))
+    }
+
+    @Then("the hiker's membership status is updated from the status information")
+    fun hikerMembershipStatusUpdated() {
+        assertEquals(statusInfo.status, hikerRepository.find(currentHikerId)?.membershipStatus)
+    }
+
+    @When("the application command updatePersonalInformation is invoked")
+    fun invokeUpdatePersonalInformation() {
+        updatedHikerInfo = HikerInfoDto(
+            email,
+            "UpdatedFirst",
+            "UpdatedLast",
+            phoneNumber,
+            homeAddress,
+            dateOfBirth,
+            emergencyContactName,
+            emergencyContactPhone,
+            SkillLevel.INTERMEDIATE
+        )
+        assertTrue(updateHiker.updateHiker(currentHikerId, updatedHikerInfo))
+    }
+
+    @Then("the hiker's data is updated from the hiker information")
+    fun hikerDataUpdated() {
+        val hiker = assertNotNull(hikerRepository.find(currentHikerId))
+        assertEquals(updatedHikerInfo.firstName, hiker.firstName)
+        assertEquals(updatedHikerInfo.lastName, hiker.lastName)
+        assertEquals(updatedHikerInfo.skillLevel, hiker.skillLevel)
     }
 }
