@@ -9,9 +9,10 @@ import java.util.UUID
 interface NotificationFactory {
     fun createHikeReminder(
         hikerId: UUID,
-        emailAddress: String?,
+        emailAddress: String,
         hike: Hike,
         trail: Trail,
         forecast: WeatherForecast?
     ): Notification
+    fun createWaitListPromotion(promotedSignUpId: UUID): Notification
 }
