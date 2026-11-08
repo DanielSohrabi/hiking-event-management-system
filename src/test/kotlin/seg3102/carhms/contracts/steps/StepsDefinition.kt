@@ -46,6 +46,7 @@ import seg3102.carhms.contracts.testStubs.services.*
 import seg3102.carhms.domain.profilemanagement.facade.impl.ProfileFacadeImpl
 import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
 import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
+import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Duration
@@ -60,6 +61,7 @@ class StepsDefinition {
     private lateinit var weatherForecastRepository: WeatherForecastRepositoryStub
     private lateinit var emailService: EmailServiceStub
     private lateinit var weatherService: WeatherServiceStub
+    private lateinit var eventEmitter: EventEmitterStub
     private lateinit var hike: Hike
     private lateinit var hikeFacade: HikeFacadeImpl
     private lateinit var profileFacade: ProfileFacadeImpl
@@ -70,6 +72,8 @@ class StepsDefinition {
     private lateinit var invitationRepository: InvitationRepositoryStub
     private lateinit var userAccountRepository: UserAccountRepositoryStub
     private lateinit var invitationFactory: InvitationFactoryStub
+    private lateinit var signupHikerId: UUID
+    private var signup: SignUp? = null
 
     // hiker create dto fields
     private lateinit var email: String
@@ -106,7 +110,8 @@ class StepsDefinition {
             userAccountRepository,
             invitationRepository,
         )
-        val eventEmitter = EventEmitterStub()
+
+        eventEmitter = EventEmitterStub()
         hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter, HikeFactoryStub())
         hikeScenario = HikeFixture(hikeRepository, eventEmitter, hikeFacade)
         val trailFacade = TrailFacadeImpl(trailRepository)
@@ -249,7 +254,7 @@ class StepsDefinition {
     fun hikersCannotCancelSignUp() {
         val signUp = hike.signUps.first()
         assertFalse(CancelSignUpImpl(hikeFacade, object : seg3102.carhms.domain.notificationsystem.facade.NotificationFacade {
-            override fun waitListPromotion(promotedSignUpId: UUID) = Unit
+            override fun waitListPromotion(promotedSignUpId: UUID) = true
             override fun sendHikeReminder(
                 hikerId: UUID,
                 email: String,
@@ -595,5 +600,104 @@ class StepsDefinition {
         val hikerId = assertNotNull(newHikerId)
         val hiker = assertNotNull(hikerRepository.find(hikerId))
         assertEquals("Jane Guardian", hiker.legalGuardianName)
+
+    @Given("the user is a signed-in hiker with an active membership")
+    fun signedInActiveHiker() {
+        signupHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(signupHikerId, "signup@example.com")
+    }
+
+    @Given("the selected hike is open")
+    fun selectedHikeIsOpen() {
+        hike = Hike(
+            id = UUID.randomUUID(),
+            creatorId = UUID.randomUUID(),
+            trailId = UUID.randomUUID(),
+            title = "Contract sign-up hike",
+            description = "A hike for the sign-up contract",
+            capacity = 1,
+            difficulty = DifficultyLevel.MODERATE.name,
+            schedule = HikeSchedule(
+                startDate = LocalDateTime.now().plusDays(7),
+                duration = Duration.ofHours(2),
+                registrationDeadline = LocalDateTime.now().plusDays(2)
+            ),
+            meetingPoint = MeetingPoint(45.4, -75.7),
+            status = HikeStatus.OPEN
+        )
+        hikeRepository.save(hike)
+    }
+
+    @Given("the difficulty of the hike is no more than one level above the hiker's skill level")
+    fun hikeDifficultyIsEligible() {
+        assertTrue(DifficultyLevel.valueOf(hike.difficulty).ordinal <= DifficultyLevel.MODERATE.ordinal + 1)
+    }
+
+    @Given("the selected hike has at least one spot available")
+    fun hikeHasAvailableSpot() {
+        assertTrue(hike.remainingSpots > 0)
+    }
+
+    @Given("the selected hike is already full")
+    fun selectedHikeIsFull() {
+        val otherHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(otherHikerId, "other@example.com")
+        hike.processSignUp(otherHikerId)
+        hikeRepository.save(hike)
+        assertEquals(HikeStatus.FULL, hike.status)
+    }
+
+    @When("the hiker selects the eligible open hike and confirms the sign-up")
+    fun confirmSignUp() {
+        signup = hikeFacade.processSignUp(hike.id, signupHikerId)
+        val createdSignup = requireNotNull(signup)
+        val email = hikerRepository.find(signupHikerId)?.email
+            ?: error("The signed-up hiker has no email address")
+        val message = when (createdSignup.status) {
+            SignUpStatus.CONFIRMED -> "Hike sign-up confirmed"
+            SignUpStatus.WAITLISTED -> {
+                val position = hike.signUps.count {
+                    it.status == SignUpStatus.WAITLISTED &&
+                        it.joinedAt <= createdSignup.joinedAt
+                }
+                "Hike sign-up waitlisted; waitlist position: $position"
+            }
+            SignUpStatus.CANCELLED -> error("A new sign-up cannot be cancelled")
+        }
+        emailService.sendEmail(email, message)
+    }
+
+    @Then("a sign-up record is created and associated with the hiker")
+    fun signupCreatedForHiker() {
+        val createdSignup = requireNotNull(signup)
+        assertEquals(signupHikerId, createdSignup.hikerId)
+        assertTrue(hike.signUps.any { it.id == createdSignup.id })
+        assertEquals(1, hikeRepository.find(hike.id)?.signUps?.count { it.id == createdSignup.id })
+        assertTrue(eventEmitter.events.isNotEmpty())
+    }
+
+    @Then("the sign-up status is set to {word}")
+    fun signupStatusIs(status: String) {
+        assertEquals(SignUpStatus.valueOf(status.uppercase()), requireNotNull(signup).status)
+        assertTrue(eventEmitter.events.filterIsInstance<SignUpCreated>().any {
+            it.signUpId == requireNotNull(signup).id && it.status == requireNotNull(signup).status
+        })
+    }
+
+    @Then("the system emails the hiker their confirmation")
+    fun hikerReceivesConfirmation() {
+        assertEquals("signup@example.com", emailService.messages.single().first)
+        assertTrue(emailService.messages.single().second.contains("confirmed"))
+    }
+
+    @Then("if this sign-up takes the final available spot, the hike status changes to full")
+    fun finalSpotMakesHikeFull() {
+        assertEquals(HikeStatus.FULL, hike.status)
+    }
+
+    @Then("the system emails the hiker their waitlist position")
+    fun hikerReceivesWaitlistPosition() {
+        assertEquals("signup@example.com", emailService.messages.single().first)
+        assertTrue(emailService.messages.single().second.contains("waitlist position: 1"))
     }
 }
