@@ -11,12 +11,34 @@ import seg3102.carhms.domain.hikemanagement.events.CancelledSignUp
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.repositories.HikeRepository
+import seg3102.carhms.domain.hikemanagement.events.HikeEvent
+import seg3102.carhms.domain.hikemanagement.factories.HikeFactory
+import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSpecification
 import java.time.LocalDateTime
 import java.util.UUID
 
 class HikeFacadeImpl(
     private val hikeRepository: HikeRepository,
-    private val eventEmitter: DomainEventEmitter) : HikeFacade {
+    private val eventEmitter: DomainEventEmitter,
+    private val factory: HikeFactory
+) : HikeFacade {
+    override fun create(specification: HikeSpecification, now: LocalDateTime): UUID {
+        require(specification.schedule.registrationDeadline > now) { "Registration must still be open" }
+        val hike = factory.create(specification)
+        hikeRepository.save(hike)
+        eventEmitter.emit(HikeEvent(hike.id, "HikeCreated", now, hike.creatorId))
+        return hike.id
+    }
+
+    override fun cancel(id: UUID, userId: UUID, isAdministrator: Boolean, reason: String, now: LocalDateTime): List<UUID> {
+        val hike = requireNotNull(hikeRepository.find(id)) { "Unknown hike" }
+        check(isAdministrator || hike.creatorId == userId) { "Access denied" }
+        val changes = hike.cancel(userId, reason, now)
+        hikeRepository.save(hike)
+        changes.forEach(eventEmitter::emit)
+        return changes.mapNotNull { it.hikerId }.distinct()
+    }
+
 
     override fun getHike(hikeId: UUID): Hike? = hikeRepository.find(hikeId)
 
