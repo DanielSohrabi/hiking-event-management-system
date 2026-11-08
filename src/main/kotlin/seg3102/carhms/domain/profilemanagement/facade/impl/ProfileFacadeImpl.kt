@@ -60,8 +60,8 @@ class ProfileFacadeImpl(
         return hikerRepository.find(hikerId)?.membershipStatus?.name
     }
 
-    override fun getHikerSkillLevel(hikerId: UUID): String? {
-        return hikerRepository.find(hikerId)?.skillLevel?.name
+    override fun getHikerSkillLevel(hikerId: UUID): SkillLevel? {
+        return hikerRepository.find(hikerId)?.skillLevel
     }
 
     override fun validateHiker(hikerId: UUID): Pair<MembershipStatus, SkillLevel>? {
