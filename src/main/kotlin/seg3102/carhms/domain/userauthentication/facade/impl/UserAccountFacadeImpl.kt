@@ -1,0 +1,32 @@
+package seg3102.carhms.domain.userauthentication.facade.impl
+
+import seg3102.carhms.domain.userauthentication.factories.UserAccountFactory
+import seg3102.carhms.domain.userauthentication.repositories.UserAccountRepository
+import seg3102.carhms.domain.userauthentication.entities.UserAccount
+import seg3102.carhms.domain.userauthentication.entities.Invitation
+import seg3102.carhms.domain.userauthentication.Role
+import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
+
+import java.util.UUID
+
+class UserAccountFacadeImpl(
+    private val userAccountFactory: UserAccountFactory,
+    private val userAccountRepository: UserAccountRepository,
+    private val invitationRepository: InvitationRepository
+) {
+    fun getInvitationByCode(invitationCode: String): Invitation? {
+        return invitationRepository.findByCode(invitationCode)
+    }
+    
+    fun getUserByEmail(email: String): UserAccount? {
+        return userAccountRepository.findByEmail(email)
+    }
+    
+    fun registerAccount(email: String, password: String, role: Role): UUID {
+        val userAccount = userAccountFactory.createUserAccount(email, password, role)
+        userAccountRepository.add(userAccount)
+        val userAccountId = userAccount.getId()
+        
+        return userAccountId
+    }
+}

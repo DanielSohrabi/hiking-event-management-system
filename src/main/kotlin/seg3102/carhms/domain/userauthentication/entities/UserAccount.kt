@@ -8,4 +8,8 @@ class UserAccount (
     val id: UUID,
     val role: Role,
     val credentials: Credentials,
-)
+) {
+    fun getId(): UUID {
+        return id
+    }
+}
