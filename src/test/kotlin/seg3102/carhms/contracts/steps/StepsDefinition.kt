@@ -455,3 +455,4 @@ class StepsDefinition {
         assertTrue(hikeScenario.pending.all { it.reason == hikeScenario.reason && it.hikeId == hikeScenario.hike.id })
     }
 }
+}
