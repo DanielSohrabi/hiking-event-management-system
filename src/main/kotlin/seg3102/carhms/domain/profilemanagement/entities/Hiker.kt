@@ -6,6 +6,7 @@ import seg3102.carhms.domain.profilemanagement.valueobjects.Address
 import seg3102.carhms.domain.profilemanagement.valueobjects.EmergencyContact
 import seg3102.carhms.domain.profilemanagement.valueobjects.LiabilityWaiver
 import java.time.LocalDate
+import kotlin.jvm.JvmName
 import seg3102.carhms.application.dtos.queries.HikerInfoDto
 import seg3102.carhms.application.dtos.queries.OrganizerLevel
 import seg3102.carhms.application.dtos.queries.StatusInfoDto
@@ -51,6 +52,7 @@ class Hiker(
         this.certification = cert
     }
 
+    @JvmName("setOrganizerLevelExplicit")
     fun setOrganizerLevel(organizerLevel: OrganizerLevel) {
         this.organizerLevel = organizerLevel
     }
