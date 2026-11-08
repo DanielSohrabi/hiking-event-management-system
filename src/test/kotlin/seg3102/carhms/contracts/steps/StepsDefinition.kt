@@ -58,6 +58,10 @@ class StepsDefinition {
     private lateinit var profileFacade: ProfileFacadeImpl
     private lateinit var closeHike: CloseHikeImpl
     private lateinit var sendReminder: SendHikeReminderImpl
+    private lateinit var cancelSignUp: CancelSignUpImpl
+    private lateinit var currentHikerId: UUID
+    private lateinit var currentSignUpId: UUID
+    private var firstWaitlistedSignUp: SignUp? = null
 
     @Before
     fun setUp() {
@@ -92,6 +96,8 @@ class StepsDefinition {
             profileFacade,
             notificationFacade
         )
+        cancelSignUp = CancelSignUpImpl(hikeFacade, notificationFacade)
+        firstWaitlistedSignUp = null
     }
 
     @Given("a scheduled hike exists")
@@ -188,16 +194,7 @@ class StepsDefinition {
     @Then("hikers who have already signed up for the hike are unable to cancel their sign-up")
     fun hikersCannotCancelSignUp() {
         val signUp = hike.signUps.first()
-        assertFalse(CancelSignUpImpl(hikeFacade, object : seg3102.carhms.domain.notificationsystem.facade.NotificationFacade {
-            override fun waitListPromotion(promotedSignUpId: UUID) = Unit
-            override fun sendHikeReminder(
-                hikerId: UUID,
-                email: String,
-                hike: Hike,
-                trail: Trail,
-                forecast: WeatherForecast?
-            ) = true
-        }).cancelSignUp(hike.id, signUp.id))
+        assertFalse(cancelSignUp.cancelSignUp(hike.id, signUp.id))
     }
 
     @Then("all hikers who have a confirmed sign-up for the hike receive an email with the hike's date, start time, trail, and starting point")
@@ -210,6 +207,124 @@ class StepsDefinition {
     @Then("the email includes a warning")
     fun emailIncludesWarning() {
         assertTrue(emailService.messages.all { it.second.contains("Warning") })
+    }
+
+    @Given("the hiker is signed-in")
+    fun hikerIsSignedIn() {
+        currentHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(currentHikerId, "hiker@example.com")
+    }
+
+    @Given("the hike is full")
+    fun hikeIsFull() {
+        val hikeId = UUID.randomUUID()
+        val trailId = UUID.randomUUID()
+        hike = Hike(
+            id = hikeId,
+            creatorId = UUID.randomUUID(),
+            trailId = trailId,
+            title = "Full Hike",
+            description = "Contract hike",
+            capacity = 1,
+            difficulty = DifficultyLevel.EASY.name,
+            schedule = HikeSchedule(
+                startDate = LocalDateTime.now().plusDays(2),
+                duration = Duration.ofHours(2),
+                registrationDeadline = LocalDateTime.now().plusDays(1)
+            ),
+            meetingPoint = MeetingPoint(45.4, -75.7),
+            status = HikeStatus.FULL
+        )
+        hikeRepository.save(hike)
+    }
+
+    @Given("the hike is open")
+    fun hikeIsOpen() {
+        val hikeId = UUID.randomUUID()
+        val trailId = UUID.randomUUID()
+        hike = Hike(
+            id = hikeId,
+            creatorId = UUID.randomUUID(),
+            trailId = trailId,
+            title = "Open Hike",
+            description = "Contract hike",
+            capacity = 5,
+            difficulty = DifficultyLevel.EASY.name,
+            schedule = HikeSchedule(
+                startDate = LocalDateTime.now().plusDays(2),
+                duration = Duration.ofHours(2),
+                registrationDeadline = LocalDateTime.now().plusDays(1)
+            ),
+            meetingPoint = MeetingPoint(45.4, -75.7),
+            status = HikeStatus.OPEN
+        )
+        hikeRepository.save(hike)
+    }
+
+    @Given("the registration deadline has not passed")
+    fun registrationDeadlineNotPassed() {
+        assertTrue(hike.schedule.registrationDeadline.isAfter(LocalDateTime.now()))
+    }
+
+    @Given("the hiker's sign-up status is confirmed")
+    fun hikerSignUpConfirmed() {
+        val signUp = SignUp(UUID.randomUUID(), currentHikerId, LocalDateTime.now().minusMinutes(10), SignUpStatus.CONFIRMED)
+        hike.signUps.add(signUp)
+        currentSignUpId = signUp.id
+        hike.updateStatusFull()
+        hikeRepository.save(hike)
+    }
+
+    @Given("the hiker's sign-up status is waitlisted")
+    fun hikerSignUpWaitlisted() {
+        if (hike.signUps.none { it.status == SignUpStatus.CONFIRMED }) {
+            val confirmedHikerId = UUID.randomUUID()
+            hikerRepository.addEmail(confirmedHikerId, "confirmed@example.com")
+            val confirmedSignUp = SignUp(UUID.randomUUID(), confirmedHikerId, LocalDateTime.now().minusMinutes(15), SignUpStatus.CONFIRMED)
+            hike.signUps.add(confirmedSignUp)
+        }
+        val signUp = SignUp(UUID.randomUUID(), currentHikerId, LocalDateTime.now().minusMinutes(5), SignUpStatus.WAITLISTED)
+        hike.signUps.add(signUp)
+        currentSignUpId = signUp.id
+        hike.status = HikeStatus.FULL
+        hikeRepository.save(hike)
+    }
+
+    @Given("there is a waitlisted hiker")
+    fun thereIsAWaitlistedHiker() {
+        val waitlistedHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(waitlistedHikerId, "waitlisted@example.com")
+        val waitlistedSignUp = SignUp(UUID.randomUUID(), waitlistedHikerId, LocalDateTime.now().minusMinutes(2), SignUpStatus.WAITLISTED)
+        hike.signUps.add(waitlistedSignUp)
+        firstWaitlistedSignUp = waitlistedSignUp
+        hikeRepository.save(hike)
+    }
+
+    @Given("there is no waitlisted hiker")
+    fun thereIsNoWaitlistedHiker() {
+        assertTrue(hike.signUps.none { it.status == SignUpStatus.WAITLISTED })
+    }
+
+    @When("the application command cancelSignup is invoked")
+    fun invokeCancelSignup() {
+        val result = cancelSignUp.cancelSignUp(hike.id, currentSignUpId)
+        assertTrue(result)
+    }
+
+    @Then("the hiker's sign-up status is changed to cancelled")
+    fun hikerSignUpStatusCancelled() {
+        assertEquals(SignUpStatus.CANCELLED, hike.getSignUpStatus(currentSignUpId))
+    }
+
+    @Then("the first waitlisted hiker's sign-up status is changed to confirmed")
+    fun firstWaitlistedHikerConfirmed() {
+        assertNotNull(firstWaitlistedSignUp)
+        assertEquals(SignUpStatus.CONFIRMED, hike.getSignUpStatus(firstWaitlistedSignUp!!.id))
+    }
+
+    @Then("the hike status is changed to open")
+    fun hikeStatusChangedToOpen() {
+        assertEquals(HikeStatus.OPEN, hike.status)
     }
 
     @Given("a signed-in approved hiking organizer")
