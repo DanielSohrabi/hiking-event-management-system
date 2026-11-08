@@ -4,6 +4,7 @@ import seg3102.carhms.application.services.DomainEventEmitter
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
 import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
+import seg3102.carhms.domain.hikemanagement.entities.SignUp
 import seg3102.carhms.domain.hikemanagement.events.CancelledSignUp
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
@@ -17,6 +18,11 @@ class HikeFacadeImpl(
 
     override fun getHike(hikeId: UUID): Hike? = hikeRepository.find(hikeId)
 
+    override fun validateHike(hikeId: UUID): Pair<HikeStatus, String>? {
+        val hike = hikeRepository.find(hikeId) ?: return null
+        return hike.status to hike.difficulty
+    }
+
     override fun getHikeStatus(hikeId: UUID): HikeStatus? {
         val hike = hikeRepository.find(hikeId) ?: return null
         return hike.status
@@ -25,6 +31,17 @@ class HikeFacadeImpl(
     override fun getSignUpStatus(hikeId: UUID, signUpId: UUID): SignUpStatus? {
         val hike = hikeRepository.find(hikeId) ?: return null
         return hike.getSignUpStatus(signUpId)
+    }
+
+    override fun processSignUp(hikeId: UUID, hikerId: UUID): SignUp? {
+        val hike = hikeRepository.find(hikeId) ?: return null
+        val wasFull = hike.status == HikeStatus.FULL
+        val signUp = hike.addSignUp(hikerId)
+        hike.updateStatusFull()
+        val stateChanges = hike.inspectStateChanges(signUp, wasFull)
+        hikeRepository.save(hike)
+        stateChanges.forEach(eventEmitter::emit)
+        return signUp
     }
 
     override fun cancelSignUp(hikeId: UUID, signUpId: UUID): UUID? {
