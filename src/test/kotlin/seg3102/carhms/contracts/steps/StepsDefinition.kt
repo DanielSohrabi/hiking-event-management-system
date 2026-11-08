@@ -600,7 +600,8 @@ class StepsDefinition {
         val hikerId = assertNotNull(newHikerId)
         val hiker = assertNotNull(hikerRepository.find(hikerId))
         assertEquals("Jane Guardian", hiker.legalGuardianName)
-
+    }
+        
     @Given("the user is a signed-in hiker with an active membership")
     fun signedInActiveHiker() {
         signupHikerId = UUID.randomUUID()
@@ -700,5 +701,4 @@ class StepsDefinition {
         assertEquals("signup@example.com", emailService.messages.single().first)
         assertTrue(emailService.messages.single().second.contains("waitlist position: 1"))
     }
-}
 }
