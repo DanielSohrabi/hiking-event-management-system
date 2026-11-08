@@ -60,4 +60,8 @@ class Hiker(
     fun updateMembershipStatus(statusInfo: StatusInfoDto) {
         this.membershipStatus = statusInfo.status
     }
+    
+    fun getHikerId(): UUID {
+        return id
+    }
 }

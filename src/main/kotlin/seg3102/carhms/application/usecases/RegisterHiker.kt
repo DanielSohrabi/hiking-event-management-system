@@ -4,5 +4,5 @@ import seg3102.carhms.application.dtos.queries.HikerCreateDto
 import java.util.UUID
 
 interface RegisterHiker {
-    fun registerHiker(hikerInfo: HikerCreateDto): UUID
+    fun registerHiker(hikerInfo: HikerCreateDto): UUID?
 }

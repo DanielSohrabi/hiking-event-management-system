@@ -1,6 +1,7 @@
 package seg3102.carhms.domain.profilemanagement.facade.impl
 
 import seg3102.carhms.application.dtos.queries.CertificationInfoDto
+import seg3102.carhms.application.dtos.queries.HikerCreateDto
 import seg3102.carhms.application.dtos.queries.HikerInfoDto
 import seg3102.carhms.application.dtos.queries.MembershipStatus
 import seg3102.carhms.application.dtos.queries.SkillLevel
@@ -8,6 +9,7 @@ import seg3102.carhms.application.dtos.queries.StatusInfoDto
 import seg3102.carhms.application.services.DomainEventEmitter
 import seg3102.carhms.domain.profilemanagement.entities.Hiker
 import seg3102.carhms.domain.profilemanagement.events.CertificationUpdated
+import seg3102.carhms.domain.profilemanagement.events.HikerCreated
 import seg3102.carhms.domain.profilemanagement.events.HikerInfoUpdated
 import seg3102.carhms.domain.profilemanagement.events.StatusInfoUpdated
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
@@ -67,7 +69,12 @@ class ProfileFacadeImpl(
         return hiker.membershipStatus to hiker.skillLevel
     }
 
-    override fun registerHiker(hikerInfo: HikerInfoDto, accountId: UUID) {
-        TODO("Not yet implemented")
+    override fun registerHiker(hikerInfo: HikerCreateDto, accountId: UUID): UUID? {
+        val hiker = hikerFactory.createHiker(hikerInfo, accountId)
+        hikerRepository.add(hiker)
+        val hikerId = hiker.getHikerId()
+        eventEmitter.emit(HikerCreated(hikerId, LocalDateTime.now()))
+        
+        return hikerId
     }
 }
