@@ -5,6 +5,7 @@ import seg3102.carhms.domain.userauthentication.repositories.UserAccountReposito
 import seg3102.carhms.domain.userauthentication.entities.UserAccount
 import seg3102.carhms.domain.userauthentication.entities.Invitation
 import seg3102.carhms.domain.userauthentication.Role
+import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
 import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
 
 import java.util.UUID
@@ -13,16 +14,16 @@ class UserAccountFacadeImpl(
     private val userAccountFactory: UserAccountFactory,
     private val userAccountRepository: UserAccountRepository,
     private val invitationRepository: InvitationRepository
-) {
-    fun getInvitationByCode(invitationCode: String): Invitation? {
+) : UserAccountFacade {
+    override fun getInvitationByCode(invitationCode: String): Invitation? {
         return invitationRepository.findByCode(invitationCode)
     }
     
-    fun getUserByEmail(email: String): UserAccount? {
+    override fun getUserByEmail(email: String): UserAccount? {
         return userAccountRepository.findByEmail(email)
     }
     
-    fun registerAccount(email: String, password: String, role: Role): UUID {
+    override fun registerAccount(email: String, password: String, role: Role): UUID {
         val userAccount = userAccountFactory.createUserAccount(email, password, role)
         userAccountRepository.add(userAccount)
         val userAccountId = userAccount.getId()
