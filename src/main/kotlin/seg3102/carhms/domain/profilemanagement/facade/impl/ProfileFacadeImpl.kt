@@ -57,15 +57,16 @@ class ProfileFacadeImpl(
     }
 
     override fun getMembershipStatus(hikerId: UUID): String? {
-        TODO("Not yet implemented")
+        return hikerRepository.find(hikerId)?.membershipStatus?.name
     }
 
     override fun getHikerSkillLevel(hikerId: UUID): String? {
-        TODO("Not yet implemented")
+        return hikerRepository.find(hikerId)?.skillLevel?.name
     }
 
     override fun validateHiker(hikerId: UUID): Pair<MembershipStatus, SkillLevel>? {
-        TODO("Not yet implemented")
+        val hiker = hikerRepository.find(hikerId) ?: return null
+        return hiker.membershipStatus to hiker.skillLevel
     }
 
     override fun registerHiker(hikerInfo: HikerCreateDto, accountId: UUID): UUID? {
