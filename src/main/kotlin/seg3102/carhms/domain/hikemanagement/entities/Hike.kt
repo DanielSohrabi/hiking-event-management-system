@@ -28,12 +28,32 @@ class Hike(
         TODO("Not yet implemented")
     }
 
-    fun cancelSignUp(signUpId: UUID): Boolean {
-        TODO("Not yet implemented")
+    fun cancelSignUp(signUpId: UUID): UUID? {
+        val targetSignUp = signUps.find { it.id == signUpId } ?: return null
+        if (targetSignUp.status == SignUpStatus.CANCELLED) return null
+
+        val wasConfirmed = targetSignUp.status == SignUpStatus.CONFIRMED
+        targetSignUp.cancel()
+
+        var promotedId: UUID? = null
+        if (wasConfirmed) {
+            val nextWaitlisted = signUps
+                .filter { it.status == SignUpStatus.WAITLISTED }
+                .minByOrNull { it.joinedAt }
+
+            if (nextWaitlisted != null) {
+                nextWaitlisted.status = SignUpStatus.CONFIRMED
+                promotedId = nextWaitlisted.id
+            } else {
+                status = HikeStatus.OPEN
+            }
+        }
+
+        return promotedId
     }
 
-    fun getSignUpStatus(signUpId: UUID): SignUpStatus {
-        TODO("Not yet implemented")
+    fun getSignUpStatus(signUpId: UUID): SignUpStatus? {
+        return signUps.find { it.id == signUpId }?.status
     }
 }
 

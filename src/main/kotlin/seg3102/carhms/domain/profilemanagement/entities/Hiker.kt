@@ -6,7 +6,9 @@ import seg3102.carhms.domain.profilemanagement.valueobjects.Address
 import seg3102.carhms.domain.profilemanagement.valueobjects.EmergencyContact
 import seg3102.carhms.domain.profilemanagement.valueobjects.LiabilityWaiver
 import java.time.LocalDate
-import java.time.LocalDateTime
+import seg3102.carhms.application.dtos.queries.HikerInfoDto
+import seg3102.carhms.application.dtos.queries.OrganizerLevel
+import seg3102.carhms.application.dtos.queries.StatusInfoDto
 import java.util.UUID
 
 class Hiker(
@@ -23,4 +25,20 @@ class Hiker(
     var emergencyContact: EmergencyContact,
     var waiver: LiabilityWaiver,
     var certification: LeaderCertification? = null
-) 
+) {
+    fun updateHikerInfo(hikerInfo: HikerInfoDto) {
+        TODO("Not yet implemented")
+    }
+
+    fun setLeaderCertification(cert: LeaderCertification) {
+        TODO("Not yet implemented")
+    }
+
+    fun setOrganizerLevel(organizerLevel: OrganizerLevel) {
+        TODO("Not yet implemented")
+    }
+
+    fun updateMembershipStatus(statusInfo: StatusInfoDto) {
+        TODO("Not yet implemented")
+    }
+}
