@@ -35,7 +35,8 @@ class HikerRepositoryStub : HikerRepository {
                 membershipStatus = MembershipStatus.ACTIVE,
                 homeAddress = Address("1 Main Street", "Ottawa", "ON", "K1A 0A1"),
                 emergencyContact = EmergencyContact("Emergency Contact", "613-555-0101"),
-                waiver = LiabilityWaiver(LocalDate.now())
+                waiver = LiabilityWaiver(LocalDate.now()),
+                legalGuardianName = null
             )
         )
     }

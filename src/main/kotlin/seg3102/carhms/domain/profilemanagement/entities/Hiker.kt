@@ -26,7 +26,8 @@ class Hiker(
     var emergencyContact: EmergencyContact,
     var waiver: LiabilityWaiver,
     var certification: LeaderCertification? = null,
-    var organizerLevel: OrganizerLevel? = null
+    var organizerLevel: OrganizerLevel? = null,
+    val legalGuardianName: String? = null
 ) {
 
     fun updateHikerInfo(hikerInfo: HikerInfoDto) {

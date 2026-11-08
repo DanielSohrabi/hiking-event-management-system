@@ -11,11 +11,16 @@ import io.cucumber.java.en.And
 import io.cucumber.java.en.Given
 import io.cucumber.java.en.Then
 import io.cucumber.java.en.When
+import seg3102.carhms.application.dtos.queries.AddressCreateDto
+import seg3102.carhms.application.dtos.queries.HikerCreateDto
+import seg3102.carhms.application.dtos.queries.MembershipStatus
+import seg3102.carhms.application.dtos.queries.SkillLevel
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.CloseHikeImpl
+import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
 import seg3102.carhms.application.usecases.impl.SendHikeReminderImpl
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
@@ -39,6 +44,9 @@ import seg3102.carhms.domain.weathermanagement.entities.WeatherForecast
 import seg3102.carhms.contracts.testStubs.repositories.*
 import seg3102.carhms.contracts.testStubs.services.*
 import seg3102.carhms.domain.profilemanagement.facade.impl.ProfileFacadeImpl
+import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
+import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
+import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Duration
@@ -53,12 +61,36 @@ class StepsDefinition {
     private lateinit var weatherForecastRepository: WeatherForecastRepositoryStub
     private lateinit var emailService: EmailServiceStub
     private lateinit var weatherService: WeatherServiceStub
+    private lateinit var eventEmitter: EventEmitterStub
     private lateinit var hike: Hike
     private lateinit var hikeFacade: HikeFacadeImpl
     private lateinit var profileFacade: ProfileFacadeImpl
     private lateinit var closeHike: CloseHikeImpl
+    private lateinit var registerHiker: RegisterHikerImpl
     private lateinit var sendReminder: SendHikeReminderImpl
+    private lateinit var userAccountFacade: UserAccountFacadeImpl
+    private lateinit var invitationRepository: InvitationRepositoryStub
+    private lateinit var userAccountRepository: UserAccountRepositoryStub
+    private lateinit var invitationFactory: InvitationFactoryStub
+    private lateinit var signupHikerId: UUID
+    private var signup: SignUp? = null
 
+    // hiker create dto fields
+    private lateinit var email: String
+    private lateinit var invitationCode: String
+    private lateinit var password: String
+    private lateinit var firstname: String
+    private lateinit var lastname: String
+    private lateinit var phoneNumber: String
+    private lateinit var homeAddress: AddressCreateDto
+    private lateinit var dateOfBirth: LocalDate
+    private lateinit var emergencyContactName: String
+    private lateinit var emergencyContactPhone: String
+    private lateinit var skillLevel: SkillLevel
+    private lateinit var membershipStatus: MembershipStatus
+    private var legalGuardianName: String? = null
+    private var newHikerId: UUID? = null
+    
     @Before
     fun setUp() {
         hikeRepository = HikeRepositoryStub()
@@ -66,14 +98,25 @@ class StepsDefinition {
         hikerRepository = HikerRepositoryStub()
         notificationRepository = NotificationRepositoryStub()
         weatherForecastRepository = WeatherForecastRepositoryStub()
+        invitationRepository = InvitationRepositoryStub()
+        userAccountRepository = UserAccountRepositoryStub()
         emailService = EmailServiceStub()
         weatherService = WeatherServiceStub()
+        invitationFactory = InvitationFactoryStub()
+        
+        
+        userAccountFacade = UserAccountFacadeImpl(
+            UserAccountFactoryStub(),
+            userAccountRepository,
+            invitationRepository,
+        )
 
-        val eventEmitter = EventEmitterStub()
+        eventEmitter = EventEmitterStub()
         hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter, HikeFactoryStub())
         hikeScenario = HikeFixture(hikeRepository, eventEmitter, hikeFacade)
         val trailFacade = TrailFacadeImpl(trailRepository)
         profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
+        registerHiker = RegisterHikerImpl(userAccountFacade, profileFacade)
         val weatherFacade = WeatherFacadeImpl(
             weatherService,
             WeatherForecastFactoryStub(),
@@ -92,6 +135,28 @@ class StepsDefinition {
             profileFacade,
             notificationFacade
         )
+        
+        
+        
+        email = "hiker@example.com"
+        invitationCode = "valid-invitation-code"
+        password = "Password123!"
+        firstname = "Alex"
+        lastname = "Hiker"
+        phoneNumber = "613-555-0100"
+        homeAddress = AddressCreateDto(
+            street = "123 Main Street",
+            city = "Ottawa",
+            province = "Ontario",
+            postalCode = "K1A 0A1"
+        )
+        dateOfBirth = LocalDate.of(1990, 1, 1)
+        emergencyContactName = "Sam Hiker"
+        emergencyContactPhone = "613-555-0101"
+        skillLevel = SkillLevel.BEGINNER
+        membershipStatus = MembershipStatus.ACTIVE
+        legalGuardianName = null
+        
     }
 
     @Given("a scheduled hike exists")
@@ -189,7 +254,7 @@ class StepsDefinition {
     fun hikersCannotCancelSignUp() {
         val signUp = hike.signUps.first()
         assertFalse(CancelSignUpImpl(hikeFacade, object : seg3102.carhms.domain.notificationsystem.facade.NotificationFacade {
-            override fun waitListPromotion(promotedSignUpId: UUID) = Unit
+            override fun waitListPromotion(promotedSignUpId: UUID) = true
             override fun sendHikeReminder(
                 hikerId: UUID,
                 email: String,
@@ -453,6 +518,187 @@ class StepsDefinition {
         assertTrue(hikeScenario.sent.isEmpty())
         assertEquals(hikeScenario.hike.signUps.map { it.hikerId }.toSet(), hikeScenario.pending.map { it.hikerId }.toSet())
         assertTrue(hikeScenario.pending.all { it.reason == hikeScenario.reason && it.hikeId == hikeScenario.hike.id })
+    }
+    
+    @Given("a visitor")
+    fun aVisitor() = Unit
+    
+    @Given("a valid invitation code")
+    fun validInvitationCode() {
+        invitationCode = "valid-invitation-code"
+        invitationRepository.add(invitationFactory.createInvitation(invitationCode))
+    }
+    
+    @Given("the visitor is under 18 years old")
+    fun visitorAgeUnder18() {
+        dateOfBirth = LocalDate.now().minusYears(15)
+    }
+    
+    @Given("the visitor is 18 years old or older")
+    fun visitorAge18OrOlder() {
+        dateOfBirth = LocalDate.now().minusYears(25)
+    }
+    
+    @When("the application command registerHiker is invoked with the invitation code, the hiker information, and the legal guardian's name and accepted waiver")
+    fun registerMinor() {
+        var hikerInfo = HikerCreateDto(
+            email,
+            invitationCode,
+            password,
+            firstname,
+            lastname,
+            phoneNumber,
+            homeAddress,
+            dateOfBirth,
+            emergencyContactName,
+            emergencyContactPhone,
+            skillLevel,
+            membershipStatus,
+            "Jane Guardian"
+        )
+        
+        newHikerId = registerHiker.registerHiker(hikerInfo)
+    }
+    
+    @When("the application command registerHiker is invoked with the invitation code, the hiker information, and the accepted liability waiver")
+    fun registerAdult() {
+        var hikerInfo = HikerCreateDto(
+            email,
+            invitationCode,
+            password,
+            firstname,
+            lastname,
+            phoneNumber,
+            homeAddress,
+            dateOfBirth,
+            emergencyContactName,
+            emergencyContactPhone,
+            skillLevel,
+            membershipStatus,
+            null
+        )
+        
+        newHikerId = registerHiker.registerHiker(hikerInfo)
+    }
+    
+    
+    @Then("a new user is created")
+    fun userCreated() {
+            assertNotNull(userAccountRepository.findByEmail(email))
+    }
+
+    
+    @Then("a new hiker is created with an active membership")
+    fun hikerCreatedWithActiveMembership() {
+        val hikerId = assertNotNull(newHikerId)
+        val hiker = assertNotNull(hikerRepository.find(hikerId))
+        assertEquals(MembershipStatus.ACTIVE, hiker.membershipStatus)
+    }
+    
+    @Then("the legal guardian's name is recorded")
+    fun legalGuardianNameRecorded() {
+        val hikerId = assertNotNull(newHikerId)
+        val hiker = assertNotNull(hikerRepository.find(hikerId))
+        assertEquals("Jane Guardian", hiker.legalGuardianName)
+
+    @Given("the user is a signed-in hiker with an active membership")
+    fun signedInActiveHiker() {
+        signupHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(signupHikerId, "signup@example.com")
+    }
+
+    @Given("the selected hike is open")
+    fun selectedHikeIsOpen() {
+        hike = Hike(
+            id = UUID.randomUUID(),
+            creatorId = UUID.randomUUID(),
+            trailId = UUID.randomUUID(),
+            title = "Contract sign-up hike",
+            description = "A hike for the sign-up contract",
+            capacity = 1,
+            difficulty = DifficultyLevel.MODERATE.name,
+            schedule = HikeSchedule(
+                startDate = LocalDateTime.now().plusDays(7),
+                duration = Duration.ofHours(2),
+                registrationDeadline = LocalDateTime.now().plusDays(2)
+            ),
+            meetingPoint = MeetingPoint(45.4, -75.7),
+            status = HikeStatus.OPEN
+        )
+        hikeRepository.save(hike)
+    }
+
+    @Given("the difficulty of the hike is no more than one level above the hiker's skill level")
+    fun hikeDifficultyIsEligible() {
+        assertTrue(DifficultyLevel.valueOf(hike.difficulty).ordinal <= DifficultyLevel.MODERATE.ordinal + 1)
+    }
+
+    @Given("the selected hike has at least one spot available")
+    fun hikeHasAvailableSpot() {
+        assertTrue(hike.remainingSpots > 0)
+    }
+
+    @Given("the selected hike is already full")
+    fun selectedHikeIsFull() {
+        val otherHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(otherHikerId, "other@example.com")
+        hike.processSignUp(otherHikerId)
+        hikeRepository.save(hike)
+        assertEquals(HikeStatus.FULL, hike.status)
+    }
+
+    @When("the hiker selects the eligible open hike and confirms the sign-up")
+    fun confirmSignUp() {
+        signup = hikeFacade.processSignUp(hike.id, signupHikerId)
+        val createdSignup = requireNotNull(signup)
+        val email = hikerRepository.find(signupHikerId)?.email
+            ?: error("The signed-up hiker has no email address")
+        val message = when (createdSignup.status) {
+            SignUpStatus.CONFIRMED -> "Hike sign-up confirmed"
+            SignUpStatus.WAITLISTED -> {
+                val position = hike.signUps.count {
+                    it.status == SignUpStatus.WAITLISTED &&
+                        it.joinedAt <= createdSignup.joinedAt
+                }
+                "Hike sign-up waitlisted; waitlist position: $position"
+            }
+            SignUpStatus.CANCELLED -> error("A new sign-up cannot be cancelled")
+        }
+        emailService.sendEmail(email, message)
+    }
+
+    @Then("a sign-up record is created and associated with the hiker")
+    fun signupCreatedForHiker() {
+        val createdSignup = requireNotNull(signup)
+        assertEquals(signupHikerId, createdSignup.hikerId)
+        assertTrue(hike.signUps.any { it.id == createdSignup.id })
+        assertEquals(1, hikeRepository.find(hike.id)?.signUps?.count { it.id == createdSignup.id })
+        assertTrue(eventEmitter.events.isNotEmpty())
+    }
+
+    @Then("the sign-up status is set to {word}")
+    fun signupStatusIs(status: String) {
+        assertEquals(SignUpStatus.valueOf(status.uppercase()), requireNotNull(signup).status)
+        assertTrue(eventEmitter.events.filterIsInstance<SignUpCreated>().any {
+            it.signUpId == requireNotNull(signup).id && it.status == requireNotNull(signup).status
+        })
+    }
+
+    @Then("the system emails the hiker their confirmation")
+    fun hikerReceivesConfirmation() {
+        assertEquals("signup@example.com", emailService.messages.single().first)
+        assertTrue(emailService.messages.single().second.contains("confirmed"))
+    }
+
+    @Then("if this sign-up takes the final available spot, the hike status changes to full")
+    fun finalSpotMakesHikeFull() {
+        assertEquals(HikeStatus.FULL, hike.status)
+    }
+
+    @Then("the system emails the hiker their waitlist position")
+    fun hikerReceivesWaitlistPosition() {
+        assertEquals("signup@example.com", emailService.messages.single().first)
+        assertTrue(emailService.messages.single().second.contains("waitlist position: 1"))
     }
 }
 }

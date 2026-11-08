@@ -16,8 +16,11 @@ class NotificationFacadeImpl(
     private val notificationRepository: NotificationRepository
 ) : NotificationFacade {
 
-    override fun waitListPromotion(promotedSignUpId: UUID) {
-        TODO("Not yet implemented")
+    override fun waitListPromotion(promotedSignUpId: UUID): Boolean {
+        val notification: Notification = notificationFactory.createWaitListPromotion(promotedSignUpId)
+        notificationRepository.save(notification)
+        emailService.sendEmail(notification.emailAddress, "${notification.content.subject}\n${notification.content.body}")
+        return true
     }
 
     override fun sendHikeReminder(

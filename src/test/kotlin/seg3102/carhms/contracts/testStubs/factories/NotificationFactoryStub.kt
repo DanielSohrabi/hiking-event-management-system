@@ -13,7 +13,7 @@ import java.util.UUID
 class NotificationFactoryStub : NotificationFactory {
     override fun createHikeReminder(
         hikerId: UUID,
-        emailAddress: String?,
+        emailAddress: String,
         hike: Hike,
         trail: Trail,
         forecast: WeatherForecast?
@@ -36,4 +36,8 @@ class NotificationFactoryStub : NotificationFactory {
         ),
         NotificationType("HIKE_REMINDER")
     )
+
+    override fun createWaitListPromotion(promotedSignUpId: UUID): Notification {
+        TODO("Not yet implemented")
+    }
 }
