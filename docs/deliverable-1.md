@@ -168,8 +168,8 @@ _Figure 1: System context diagram of PathFinder._
 | **Primary Actor** | Visitor                                                                                                                                                                                                                                                                                            |
 | **Precondition**  | The visitor is not registered and is not signed in.                                                                                                                                                                                                                                                |
 | **Steps**         | 1. The hiker enters an invitation code received from club administrators and their personal information, and accepts a liability waiver.<br>2. The system verifies the invitation code, processes the registration, adds the new hiker with an active membership into the club, and signs them in. |
-| **Extension**     | 1a. The hiker is under 18: the hiker enters their personal information and the system requests a legal guardian to enter their name and sign a waiver.<br>2a. The system verifies that the invitation code is incorrect and prompts the user to enter a valid invitation code.                     |
-| **Postcondition** | The hiker has an active membership, is signed in, and has the ability to sign up for hikes.                                                                                                                                                                                                        |
+| **Extension**     | 1a. The hiker is under 18: the hiker enters their personal information and a legal guardian accepts the liability waiver and enters their name. |
+| **Postcondition** | The hiker has an active membership, is signed in, and has the ability to sign up for hikes. The waiver acceptance is recorded and the guardian's name is recorded if the hiker is under 18. |
 
 ### 7.4. Sign In (Daniel)
 
@@ -178,7 +178,7 @@ _Figure 1: System context diagram of PathFinder._
 | **Primary Actor** | Registered User                                                                                                                             |
 | **Precondition**  | The user is not currently signed in to the system.                                                                                          |
 | **Steps**         | 1. The user enters their email and password into the system and selects sign in.<br>2. The system authenticates the user and signs them in. |
-| **Extension**     | 2a. The system verifies that the credentials are incorrect and prompts the user to enter valid credentials.                                 |
+| **Extension**     | N/A                                                                                                                                         |
 | **Postcondition** | The user is signed in and is allowed to use the functionality of the system in accordance with their role.                                  |
 
 ### 7.5. Sign Out (Samarventhan)
