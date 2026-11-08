@@ -10,6 +10,7 @@ import org.junit.platform.suite.api.Suite
 @IncludeEngines("cucumber")
 @SelectClasspathResource("contracts/close_hike.feature")
 @SelectClasspathResource("contracts/send_hike_reminder.feature")
+@SelectClasspathResource("contracts/register_hiker.feature")
 @ConfigurationParameter(
     key = Constants.GLUE_PROPERTY_NAME,
     value = "seg3102.carhms.contracts"
