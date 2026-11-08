@@ -8,7 +8,7 @@ data class Notification(
     val hikerId: UUID,
     val hikeId: UUID,
     val sentDate: LocalDateTime,
-    val emailAddress: String?,
+    val emailAddress: String,
     val content: NotificationContent,
     val type: NotificationType
 )
