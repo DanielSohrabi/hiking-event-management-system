@@ -49,8 +49,11 @@ import seg3102.carhms.domain.weathermanagement.entities.WeatherForecast
 import seg3102.carhms.contracts.testStubs.repositories.*
 import seg3102.carhms.contracts.testStubs.services.*
 import seg3102.carhms.domain.profilemanagement.facade.impl.ProfileFacadeImpl
+import seg3102.carhms.domain.userauthentication.Role
+import seg3102.carhms.domain.userauthentication.entities.UserAccount
 import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
 import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
+import seg3102.carhms.domain.userauthentication.valueobjects.Credentials
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -133,7 +136,7 @@ class StepsDefinition {
         val trailFacade = TrailFacadeImpl(trailRepository)
         profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         registerHiker = RegisterHikerImpl(userAccountFacade, profileFacade)
-        updateHiker = UpdateHikerImpl(profileFacade)
+        updateHiker = UpdateHikerImpl(profileFacade, userAccountFacade)
         val weatherFacade = WeatherFacadeImpl(
             weatherService,
             WeatherForecastFactoryStub(),
@@ -833,7 +836,7 @@ class StepsDefinition {
     @Given("the administrator is signed-in")
     fun administratorIsSignedIn() {
         testAdminId = UUID.randomUUID()
-        hikerRepository.addEmail(testAdminId, "admin@example.com")
+        userAccountRepository.add(UserAccount(testAdminId, Role.ADMINISTRATOR, Credentials("admin@example.com", "Password123!")))
     }
 
     @Given("there is an existing hiker")
