@@ -23,6 +23,10 @@ class UserAccountFacadeImpl(
         return userAccountRepository.findByEmail(email)
     }
     
+    override fun getUserById(id: UUID): UserAccount? {
+        return userAccountRepository.find(id)
+    }
+    
     override fun registerAccount(email: String, password: String, role: Role): UUID {
         val userAccount = userAccountFactory.createUserAccount(email, password, role)
         userAccountRepository.add(userAccount)

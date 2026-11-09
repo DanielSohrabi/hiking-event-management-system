@@ -5,5 +5,6 @@ import java.util.UUID
 
 interface UserAccountRepository {
     fun findByEmail(email: String): UserAccount?
+    fun find(id: UUID): UserAccount?
     fun add(userAccount: UserAccount)
 }
