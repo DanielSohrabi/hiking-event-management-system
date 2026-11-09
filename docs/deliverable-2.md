@@ -19,13 +19,13 @@
 
 ### Team Members
 
-| Team Member | GitHub Username | Student Number |
-|---|---|---|
-| Abdul Rasool | abdulrasool05 | 300363106 |
-| Samarventhan Surendran | SS-SSUMO21 | 300376981 |
-| Daniel Sohrabi | DanielSohrabi | 300351607 |
-| Rayhan Karim | RayhanKarim1342 | 300377828 |
-| Ruqyyah Hassan | ruqyyah1 | 300383524 |
+| Team Member            | GitHub Username | Student Number |
+| ---------------------- | --------------- | -------------- |
+| Abdul Rasool           | abdulrasool05   | 300363106      |
+| Samarventhan Surendran | SS-SSUMO21      | 300376981      |
+| Daniel Sohrabi         | DanielSohrabi   | 300351607      |
+| Rayhan Karim           | RayhanKarim1342 | 300377828      |
+| Ruqyyah Hassan         | ruqyyah1        | 300383524      |
 
 ---
 
@@ -37,13 +37,13 @@ The purpose of this document is to outline the roles our team members played for
 
 ## 2. Description of Team and Roles
 
-| Team Member | Role | Description |
-|---|---|---|
-| Abdul | Team Member | • Created the domain model for the Trail and Reporting subdomains.<br>• Created Level 1 and Level 2 use case realization diagrams for the Cancel Sign Up and Update Hiker use cases.<br>• Implemented the source code for the realization diagrams within the Profile and Hike subdomains.<br>• Implemented the executable contracts for the `cancel_signup`, `update_personal_information`, `update_membership_status`, and `record_leader_certification` feature files. |
-| Samarventhan | Team Member | • Created the domain model for the Notification System and Weather Forecast Retrieval subdomains.<br>• Created Level 1 and Level 2 use case realization diagrams for the Sign Up for Hike use case.<br>• Implemented code for the Notification System and Weather Forecast Retrieval subdomains, and code in other subdomains for method calls in the Sign Up for Hike use case realization diagrams.<br>• Implemented executable contracts for the Sign Up for Hike contract, including the necessary stubs required for those contracts. |
-| Daniel | Team Member | • Created the domain model for the User Authentication subdomain.<br>• Created Level 1 and Level 2 use case realization diagrams for Browse Hikes and Register User.<br>• Implemented code for the User Authentication subdomain, and code in other subdomains for method calls in the Browse Hikes and Register User use case realization diagrams.<br>• Implemented executable contracts for the Register User contracts, including the necessary stubs required for those contracts.<br>• Worked on the first draft of the Gen AI declaration and References list. |
-| Rayhan | Team Member | • Created the domain model for the Profile Management subdomain.<br>• Created Level 1 and Level 2 use case realization diagrams for the Send Hike Reminder and Close Hike use cases.<br>• Implemented code for the Profile Management subdomain, and code in other subdomains for method calls in the Send Hike Reminder and Close Hike use case realization diagrams.<br>• Implemented executable contracts for the Send Hike Reminder and Close Hike contracts, including the necessary stubs required for those contracts.<br>• Worked on the first draft of the Gen AI declaration and References list. |
-| Ruqyyah | Team Member | • Created the domain model for the Hike subdomain.<br>• Created the Level 1 and Level 2 use case realization diagrams for Create Hike and Cancel Hike.<br>• Implemented both use cases, including the Hike facade operations and domain events shown in the diagrams.<br>• Implemented code and tested the Cucumber step definitions and test stubs for all nine Create Hike and Cancel Hike scenarios. |
+| Team Member  | Role        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abdul        | Team Member | • Created the domain model for the Trail and Reporting subdomains.<br>• Created Level 1 and Level 2 use case realization diagrams for the Cancel Sign Up and Update Hiker use cases.<br>• Implemented the source code for the realization diagrams within the Profile and Hike subdomains.<br>• Implemented the executable contracts for the `cancel_signup`, `update_personal_information`, `update_membership_status`, and `record_leader_certification` feature files.                                                                                                                                   |
+| Samarventhan | Team Member | • Created the domain model for the Notification System and Weather Forecast Retrieval subdomains.<br>• Created Level 1 and Level 2 use case realization diagrams for the Sign Up for Hike use case.<br>• Implemented code for the Notification System and Weather Forecast Retrieval subdomains, and code in other subdomains for method calls in the Sign Up for Hike use case realization diagrams.<br>• Implemented executable contracts for the Sign Up for Hike contract, including the necessary stubs required for those contracts.                                                                  |
+| Daniel       | Team Member | • Created the domain model for the User Authentication subdomain.<br>• Created Level 1 and Level 2 use case realization diagrams for Browse Hikes and Register User.<br>• Implemented code for the User Authentication subdomain, and code in other subdomains for method calls in the Browse Hikes and Register User use case realization diagrams.<br>• Implemented executable contracts for the Register User contracts, including the necessary stubs required for those contracts.<br>• Worked on the first draft of the Gen AI declaration and References list.                                       |
+| Rayhan       | Team Member | • Created the domain model for the Profile Management subdomain.<br>• Created Level 1 and Level 2 use case realization diagrams for the Send Hike Reminder and Close Hike use cases.<br>• Implemented code for the Profile Management subdomain, and code in other subdomains for method calls in the Send Hike Reminder and Close Hike use case realization diagrams.<br>• Implemented executable contracts for the Send Hike Reminder and Close Hike contracts, including the necessary stubs required for those contracts.<br>• Worked on the first draft of the Gen AI declaration and References list. |
+| Ruqyyah      | Team Member | • Created the domain model for the Hike subdomain.<br>• Created the Level 1 and Level 2 use case realization diagrams for Create Hike and Cancel Hike.<br>• Implemented both use cases, including the Hike facade operations and domain events shown in the diagrams.<br>• Implemented code and tested the Cucumber step definitions and test stubs for all nine Create Hike and Cancel Hike scenarios.                                                                                                                                                                                                     |
 
 ---
 
@@ -295,8 +295,12 @@ All generated suggestions were reviewed, adapted, and executed by the team. The 
 
 ## 7. References
 
-1. SEG 3102, Fall 2026 Project. *The Cairn Hiking Event Management System (CAR-HMS): Initial requirements document* (Document id: CAR-Req-01). University of Ottawa.
-2. SEG 3102, Fall 2026 Project. *Deliverable 1: initial domain*. University of Ottawa.
-3. National Capital Commission. *NCC Open Data Hub: trail information dataset*. <https://ncc-hub-ncc-ccn.hub.arcgis.com/datasets/c0b7abc0c9a74a0285807ea257ae4e00_1/about>
+1. SEG 3102, Fall 2026 Project. _The Cairn Hiking Event Management System (CAR-HMS): Initial requirements document_ (Document id: CAR-Req-01). University of Ottawa.
+2. SEG 3102, Fall 2026 Project. _Deliverable 1: initial domain_. University of Ottawa.
+3. National Capital Commission. _NCC Open Data Hub: trail information dataset_. <https://ncc-hub-ncc-ccn.hub.arcgis.com/datasets/c0b7abc0c9a74a0285807ea257ae4e00_1/about>
 4. National Capital Commission. <https://ncc-ccn.gc.ca/>
-5. SEG3102-Fall2026. *auction-system-tutorials* (contracts branch). GitHub. <https://github.com/SEG3102-Fall2026/auction-system-tutorials>
+5. SEG3102-Fall2026. _auction-system-tutorials_ (contracts branch). GitHub. <https://github.com/SEG3102-Fall2026/auction-system-tutorials>
+6. SEG 3102, Fall 2026. _Online Auction System: Use Case Realizations_ (example). University of Ottawa.
+7. SEG 3102, Fall 2026. _Domain-Driven Design: Use case realization_ (lecture notes). University of Ottawa.
+8. SEG 3102, Fall 2026 Project. _Deliverable 2: Domain_. University of Ottawa.
+9. llm-guidelines.org. _Declare usage_. <https://llm-guidelines.org/guidelines/declare-usage/>
