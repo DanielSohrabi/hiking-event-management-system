@@ -1,0 +1,23 @@
+<mat-toolbar class="site-toolbar">
+  <a mat-button class="brand" routerLink="/hikes" aria-label="PathFinder home">PathFinder</a>
+
+  <nav class="primary-nav" aria-label="Main navigation">
+    <a mat-button routerLink="/hikes" routerLinkActive="active-link">Browse hikes</a>
+    <a mat-button routerLink="/profile" routerLinkActive="active-link">Hiker profile</a>
+  </nav>
+
+  <nav class="account-nav" aria-label="Account navigation">
+    <a mat-button routerLink="/sign-in" routerLinkActive="active-link">Sign in</a>
+    <a mat-flat-button color="primary" routerLink="/register" routerLinkActive="active-link">Register</a>
+    <a mat-button routerLink="/sign-out" routerLinkActive="active-link">Sign out</a>
+  </nav>
+</mat-toolbar>
+
+<main class="page-content">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <span>PathFinder</span>
+  <span>Hiking together, one trail at a time.</span>
+</footer>

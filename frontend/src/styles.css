@@ -1,0 +1,68 @@
+html {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", sans-serif;
+  background: #fbfcfa;
+}
+
+body {
+  margin: 0;
+  color: #1b2b23;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: inherit;
+}
+
+.page-heading {
+  margin: 0 0 0.5rem;
+  color: #173a2c;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+
+.page-intro {
+  max-width: 45rem;
+  margin: 0 0 1.75rem;
+  color: #617168;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.preview-notice {
+  margin: 0 0 1.5rem;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid #c7862b;
+  border-radius: 0.25rem;
+  background: #fff8e9;
+  color: #68460f;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.section-title {
+  margin: 2rem 0 0.75rem;
+  color: #173a2c;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

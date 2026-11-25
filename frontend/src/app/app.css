@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.site-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  min-height: 4.5rem;
+  padding: 0 max(1.25rem, calc((100vw - 76rem) / 2));
+  gap: 1.25rem;
+  background: #fff;
+  border-bottom: 1px solid #e3e8e4;
+  color: #173a2c;
+}
+
+.brand {
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.primary-nav,
+.account-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.account-nav {
+  margin-left: auto;
+}
+
+.active-link {
+  color: #236548;
+  font-weight: 650;
+}
+
+.page-content {
+  width: min(100% - 2rem, 76rem);
+  min-height: calc(100vh - 9rem);
+  margin: 0 auto;
+  padding: 2rem 0 3rem;
+}
+
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 1.25rem max(1.25rem, calc((100vw - 76rem) / 2));
+  color: #617168;
+  background: #f3f6f3;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 700px) {
+  .site-toolbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+  }
+
+  .account-nav {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .page-content {
+    width: min(100% - 1.25rem, 76rem);
+    padding-top: 1.25rem;
+  }
+
+  .site-footer {
+    gap: 0.5rem;
+    flex-direction: column;
+    padding: 1rem;
+  }
+}
