@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS trails (
 
 CREATE TABLE IF NOT EXISTS hikes (
     id                    uuid             NOT NULL PRIMARY KEY,
-    creator_id            uuid             NOT NULL,
+    creator_id            uuid             NOT NULL REFERENCES users (id),
     trail_id              uuid             NOT NULL REFERENCES trails (id),
     title                 varchar(255)     NOT NULL,
     description           text             NOT NULL,
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS hikes (
     meeting_latitude      double precision NOT NULL,
     meeting_longitude     double precision NOT NULL,
     status                varchar(20)      NOT NULL,
-    cancelled_by          uuid,
+    cancelled_by          uuid REFERENCES users (id),
     cancellation_reason   text,
     cancelled_at          timestamp
 );
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS hikes (
 CREATE TABLE IF NOT EXISTS hike_signups (
     id        uuid        NOT NULL PRIMARY KEY,
     hike_id   uuid        NOT NULL REFERENCES hikes (id) ON DELETE CASCADE,
-    hiker_id  uuid        NOT NULL,
+    hiker_id  uuid        NOT NULL REFERENCES hikers (id),
     joined_at timestamp   NOT NULL,
     status    varchar(20) NOT NULL
 );
