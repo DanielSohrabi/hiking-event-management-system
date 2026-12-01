@@ -1,5 +1,6 @@
 plugins {
 	kotlin("jvm") version "2.3.21"
+	kotlin("kapt") version "2.3.21"
 	kotlin("plugin.spring") version "2.3.21"
 	kotlin("plugin.jpa") version "2.3.21"
 	id("org.springframework.boot") version "4.1.1"
@@ -23,6 +24,8 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	implementation("org.mapstruct:mapstruct:1.6.3")
+	kapt("org.mapstruct:mapstruct-processor:1.6.3")
 	runtimeOnly("org.postgresql:postgresql")
 	implementation("io.jsonwebtoken:jjwt-api:0.12.6")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")

@@ -9,7 +9,9 @@ class TrailRepositoryStub : TrailRepository {
 
     override fun find(trailId: UUID): Trail? = trails[trailId]
 
-    fun save(trail: Trail) {
+    override fun findAll(): List<Trail> = trails.values.toList()
+
+    override fun save(trail: Trail) {
         trails[trail.id] = trail
     }
 }
