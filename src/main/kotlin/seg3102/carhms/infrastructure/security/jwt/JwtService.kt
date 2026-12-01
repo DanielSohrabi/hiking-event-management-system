@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service
 import seg3102.carhms.infrastructure.security.UserDetailsImpl
 import java.time.Instant
 import java.util.Date
+import java.util.UUID
 import javax.crypto.SecretKey
 
 @Service
@@ -28,7 +29,7 @@ class JwtService(
         return Jwts.builder()
             .subject(userDetails.username)
             .claim("role", userDetails.role.name)
-            .claim("userId", userDetails.id)
+            .claim("userId", userDetails.id.toString())
             .issuedAt(issuedAt)
             .expiration(expiration)
             .signWith(signingKey, Jwts.SIG.HS256)
@@ -40,6 +41,9 @@ class JwtService(
 
     fun extractRole(token: String): String? =
         extractAllClaims(token).get("role", String::class.java)
+
+    fun extractUserId(token: String): UUID? =
+        extractAllClaims(token).get("userId", String::class.java)?.let(UUID::fromString)
 
     fun extractExpiration(token: String): Instant =
         extractAllClaims(token).expiration.toInstant()
