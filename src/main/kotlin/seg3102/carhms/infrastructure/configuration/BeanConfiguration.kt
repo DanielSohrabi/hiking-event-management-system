@@ -1,0 +1,51 @@
+package seg3102.carhms.infrastructure.configuration
+
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import seg3102.carhms.application.services.DomainEventEmitter
+import seg3102.carhms.application.usecases.RegisterHiker
+import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
+import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
+import seg3102.carhms.domain.profilemanagement.facade.impl.ProfileFacadeImpl
+import seg3102.carhms.domain.profilemanagement.factories.HikerFactory
+import seg3102.carhms.domain.profilemanagement.repositories.HikerRepository
+import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
+import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
+import seg3102.carhms.domain.userauthentication.factories.UserAccountFactory
+import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
+import seg3102.carhms.domain.userauthentication.repositories.UserAccountRepository
+
+@Configuration
+class BeanConfiguration {
+
+    @Bean
+    fun userAccountFacade(
+        userAccountFactory: UserAccountFactory,
+        userAccountRepository: UserAccountRepository,
+        invitationRepository: InvitationRepository,
+    ): UserAccountFacade = UserAccountFacadeImpl(
+        userAccountFactory = userAccountFactory,
+        userAccountRepository = userAccountRepository,
+        invitationRepository = invitationRepository,
+    )
+
+    @Bean
+    fun profileFacade(
+        hikerRepository: HikerRepository,
+        hikerFactory: HikerFactory,
+        eventEmitter: DomainEventEmitter,
+    ): ProfileFacade = ProfileFacadeImpl(
+        hikerRepository = hikerRepository,
+        hikerFactory = hikerFactory,
+        eventEmitter = eventEmitter,
+    )
+
+    @Bean
+    fun registerHiker(
+        userAccountFacade: UserAccountFacade,
+        profileFacade: ProfileFacade,
+    ): RegisterHiker = RegisterHikerImpl(
+        userAccountFacade = userAccountFacade,
+        profileFacade = profileFacade,
+    )
+}
