@@ -33,6 +33,11 @@
   margin-left: auto;
 }
 
+.account-email {
+  color: #617168;
+  font-size: 0.875rem;
+}
+
 .active-link {
   color: #236548;
   font-weight: 650;

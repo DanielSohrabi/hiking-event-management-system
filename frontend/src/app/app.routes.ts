@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard, hikerRoleGuard } from './auth';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'hikes' },
@@ -30,6 +31,7 @@ export const routes: Routes = [
   {
     path: 'profile',
     loadComponent: () => import('./features/profile/profile-page').then((pages) => pages.HikerProfilePage),
+    canActivate: [authGuard, hikerRoleGuard],
     title: 'Hiker profile | PathFinder',
   },
   { path: '**', redirectTo: 'hikes' },

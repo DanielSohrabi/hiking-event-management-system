@@ -3,13 +3,19 @@
 
   <nav class="primary-nav" aria-label="Main navigation">
     <a mat-button routerLink="/hikes" routerLinkActive="active-link">Browse hikes</a>
-    <a mat-button routerLink="/profile" routerLinkActive="active-link">Hiker profile</a>
+    @if (auth.user()?.role === 'ROLE_HIKER') {
+      <a mat-button routerLink="/profile" routerLinkActive="active-link">Hiker profile</a>
+    }
   </nav>
 
   <nav class="account-nav" aria-label="Account navigation">
-    <a mat-button routerLink="/sign-in" routerLinkActive="active-link">Sign in</a>
-    <a mat-flat-button color="primary" routerLink="/register" routerLinkActive="active-link">Register</a>
-    <a mat-button routerLink="/sign-out" routerLinkActive="active-link">Sign out</a>
+    @if (auth.loggedIn()) {
+      <span class="account-email">{{ auth.user()?.email }}</span>
+      <a mat-button routerLink="/sign-out" routerLinkActive="active-link">Sign out</a>
+    } @else {
+      <a mat-button routerLink="/sign-in" routerLinkActive="active-link">Sign in</a>
+      <a mat-flat-button color="primary" routerLink="/register" routerLinkActive="active-link">Register</a>
+    }
   </nav>
 </mat-toolbar>
 
