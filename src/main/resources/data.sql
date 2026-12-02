@@ -1,4 +1,10 @@
 -- Sample public trail and forecast data. Inserts are safe to rerun.
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e3' AS uuid), 'DEV-HIKER-INVITE'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE'
+);
+
 INSERT INTO trails (
     id, name, type, surface, difficulty, parking_avail, hiking_permitted,
     open_season, open_start_month, open_end_month, sector, area,

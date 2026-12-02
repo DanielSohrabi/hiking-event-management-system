@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -58,7 +59,16 @@ const HIKES: HikePreview[] = [
 
 @Component({
   selector: 'app-browse-hikes-page',
-  imports: [DatePipe, FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    RouterLink,
+  ],
   template: `
     <section>
       <p class="eyebrow">Find your next outing</p>
@@ -73,7 +83,12 @@ const HIKES: HikePreview[] = [
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Difficulty</mat-label>
-          <input matInput name="difficultyFilter" [(ngModel)]="difficultyFilter" placeholder="Any difficulty" />
+          <mat-select name="difficultyFilter" [(ngModel)]="difficultyFilter">
+            <mat-option value="">Any difficulty</mat-option>
+            @for (difficulty of difficultyLevels; track difficulty) {
+              <mat-option [value]="difficulty">{{ difficulty }}</mat-option>
+            }
+          </mat-select>
         </mat-form-field>
         <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
       </form>
@@ -133,6 +148,7 @@ const HIKES: HikePreview[] = [
 export class BrowseHikesPage {
   protected trailFilter = '';
   protected difficultyFilter = '';
+  protected readonly difficultyLevels = ['Easy', 'Moderate', 'Difficult'];
 
   protected get filteredHikes(): HikePreview[] {
     const trail = this.trailFilter.trim().toLowerCase();

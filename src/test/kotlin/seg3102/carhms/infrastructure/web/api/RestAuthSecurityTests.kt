@@ -221,11 +221,14 @@ class RestAuthSecurityTests {
         // Invalid invitation -> 400 BAD_REQUEST
         mvc.perform(
             post("/api/auth/register")
+                .header("Origin", "http://127.0.0.1:4200")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload.replace("NewHiker@Example.com", "another@example.com").replace("INVITE-2026", "BAD-CODE")),
         )
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.code").value("REGISTRATION_REJECTED"))
+            .andExpect(jsonPath("$.message").value("Invalid invitation code or email already registered"))
+            .andExpect(header().string("Access-Control-Allow-Origin", "http://127.0.0.1:4200"))
     }
 
     private fun loginAndExtractToken(email: String, password: String): String {

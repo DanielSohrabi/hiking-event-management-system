@@ -14,6 +14,7 @@
   background: #fff;
   border-bottom: 1px solid #e3e8e4;
   color: #173a2c;
+  font-family: Inter, "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 
 .brand {
@@ -22,11 +23,37 @@
   letter-spacing: -0.04em;
 }
 
+.site-toolbar .mat-mdc-button,
+.site-toolbar .mat-mdc-unelevated-button {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
 .primary-nav,
 .account-nav {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+.primary-nav a,
+.account-nav a {
+  position: relative;
+}
+
+.primary-nav a::after,
+.account-nav a::after {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.3rem;
+  left: 0.8rem;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transition: transform 160ms ease;
 }
 
 .account-nav {
@@ -41,6 +68,11 @@
 .active-link {
   color: #236548;
   font-weight: 650;
+}
+
+.primary-nav a.active-link::after,
+.account-nav a.active-link::after {
+  transform: scaleX(1);
 }
 
 .page-content {

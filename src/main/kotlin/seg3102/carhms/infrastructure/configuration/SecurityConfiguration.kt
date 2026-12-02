@@ -26,7 +26,7 @@ import seg3102.carhms.infrastructure.security.jwt.JwtAuthenticationFilter
 @EnableMethodSecurity
 class SecurityConfiguration(
     private val jwtAuthenticationFilter: JwtAuthenticationFilter,
-    @Value("\${app.cors.allowed-origins:http://localhost:4200}")
+    @Value("\${app.cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200}")
     private val allowedOrigins: String,
 ) {
 

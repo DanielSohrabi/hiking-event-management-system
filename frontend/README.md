@@ -20,3 +20,5 @@ The app runs at `http://localhost:4200`. The Angular development server proxies 
 - `/profile` — hiker profile form and membership/upcoming-hikes section
 
 Authentication uses the REST endpoints `/api/auth/login`, `/api/auth/register`, and `/api/auth/me`. Login and registration responses are stored in `sessionStorage` for the current browser tab, and the HTTP interceptor adds their JWT as a Bearer token to `/api` requests. The profile route requires an authenticated hiker. Hike/profile operations that do not yet have connected endpoints remain preview content.
+
+For local registration testing, the backend seeds the invitation code `DEV-HIKER-INVITE` from `src/main/resources/data.sql` when it starts. Register through the app to create a test hiker; the seed does not create a test account.
