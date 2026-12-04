@@ -16,10 +16,10 @@ class NotificationFacadeImpl(
     private val notificationRepository: NotificationRepository
 ) : NotificationFacade {
 
-    override fun waitListPromotion(promotedSignUpId: UUID): Boolean {
-        val notification: Notification = notificationFactory.createWaitListPromotion(promotedSignUpId)
-        notificationRepository.save(notification)
+    override fun waitListPromotion(hikerId: UUID, emailAddress: String, hikeId: UUID): Boolean {
+        val notification: Notification = notificationFactory.createWaitListPromotion(hikerId, emailAddress, hikeId)
         emailService.sendEmail(notification.emailAddress, "${notification.content.subject}\n${notification.content.body}")
+        notificationRepository.save(notification)
         return true
     }
 

@@ -7,5 +7,7 @@ import java.util.UUID
 class CancelledSignUp(
     val id: UUID,
     val occurredOn: LocalDateTime,
-    val signUpId: UUID
+    val hikeId: UUID,
+    val signUpId: UUID,
+    val hikerId: UUID
 ) : DomainEvent

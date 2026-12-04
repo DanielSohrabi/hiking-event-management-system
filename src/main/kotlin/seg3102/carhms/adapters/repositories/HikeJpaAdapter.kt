@@ -24,6 +24,10 @@ class HikeJpaAdapter(
     override fun find(hikeId: UUID): Hike? =
         hikeRepository.findById(hikeId).map { hikeJpaConverter.toModel(it) }.orElse(null)
 
+    @Transactional(readOnly = true)
+    override fun findAll(): List<Hike> =
+        hikeRepository.findAllByOrderByStartDateAsc().map { hikeJpaConverter.toModel(it) }
+
     /**
      * Browsing: only hikes that can still be joined (OPEN or FULL, i.e. waitlist), soonest first.
      * Filters: trail name (contains, ignoring case), start day, difficulty (ordinal of DifficultyLevel),

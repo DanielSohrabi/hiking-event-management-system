@@ -8,6 +8,31 @@ This repository holds the group's work on the Cairn Hiking Event Management Syst
 
 For more information about the CAR-HMS, please consult the initial requirements document (CAR-Req-01).
 
+## Backend integrations and scheduled triggers
+
+The backend uses Open-Meteo for weather forecasts. Configure `OPEN_METEO_URL` to override the endpoint. Calls have short timeouts and forecast failures are treated as unavailable weather so reminders can still be sent.
+
+Email is sent through Spring Mail. The default SMTP settings target a local Mailpit instance; start one with:
+
+```sh
+docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit
+```
+
+Mailpit's inbox is available at `http://localhost:8025`. Override the SMTP host and port with `MAIL_HOST` and `MAIL_PORT`; credentials and sender address can be set with `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`.
+
+Startup loads missing trails from `src/main/resources/data/ncc-trails.json` through `TrailRepository`. Set `NCC_TRAILS_RESOURCE` to use another Spring resource location. The bundled records are starter data and should be replaced with a verified NCC trail export before release.
+
+Hikes past their registration deadline are closed every 15 minutes. Hikes starting the next day receive reminders at 9:00 AM America/Toronto. Adjust these schedules with `CLOSE_HIKES_CRON`, `HIKE_REMINDERS_CRON`, and `SCHEDULER_TIME_ZONE`.
+
+Administrators can trigger a manual run without waiting for the scheduled window:
+
+```text
+POST /api/admin/triggers/close-hikes
+POST /api/admin/triggers/send-reminders
+```
+
+Both endpoints require an administrator JWT. Manual close closes all future open/full hikes regardless of their registration deadline; manual reminders run for all future, non-cancelled hikes. Scheduled reminders also include hikes whose registration has already closed.
+
 ## Team members
 
 | Name         | GitHub username |

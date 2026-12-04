@@ -11,6 +11,8 @@ class HikeRepositoryStub : HikeRepository {
 
     override fun find(hikeId: UUID): Hike? = hikes[hikeId]
 
+    override fun findAll(): List<Hike> = hikes.values.sortedBy { it.schedule.startDate }
+
     override fun findByQuery(
         hikeQuery: HikeQueryDto,
         skillLevel: SkillLevel?

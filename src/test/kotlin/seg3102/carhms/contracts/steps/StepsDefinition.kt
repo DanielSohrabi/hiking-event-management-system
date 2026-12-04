@@ -57,6 +57,7 @@ import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
 import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
 import seg3102.carhms.domain.userauthentication.valueobjects.Credentials
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
+import seg3102.carhms.infrastructure.services.HikeDomainEventListener
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Duration
@@ -136,10 +137,15 @@ class StepsDefinition {
         )
 
         eventEmitter = EventEmitterStub()
+        profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter, HikeFactoryStub(), signUpFactory)
+        eventEmitter.eventHandler = { event ->
+            if (event is SignUpCreated) {
+                HikeDomainEventListener(hikeFacade, profileFacade, emailService).onSignUpCreated(event)
+            }
+        }
         hikeScenario = HikeFixture(hikeRepository, eventEmitter, signUpFactory)
         val trailFacade = TrailFacadeImpl(trailRepository)
-        profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         registerHiker = RegisterHikerImpl(userAccountFacade, profileFacade)
         updateHiker = UpdateHikerImpl(profileFacade, userAccountFacade)
         val weatherFacade = WeatherFacadeImpl(
@@ -153,7 +159,7 @@ class StepsDefinition {
             notificationRepository
         )
         closeHike = CloseHikeImpl(hikeFacade)
-        signUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade, emailService)
+        signUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade)
         sendReminder = SendHikeReminderImpl(
             hikeFacade,
             trailFacade,
@@ -183,7 +189,7 @@ class StepsDefinition {
         membershipStatus = MembershipStatus.ACTIVE
         legalGuardianName = null
         
-        cancelSignUp = CancelSignUpImpl(hikeFacade, notificationFacade)
+        cancelSignUp = CancelSignUpImpl(hikeFacade, notificationFacade, profileFacade)
         firstWaitlistedSignUp = null
     }
 

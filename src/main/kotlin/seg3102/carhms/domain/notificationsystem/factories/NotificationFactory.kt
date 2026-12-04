@@ -14,5 +14,5 @@ interface NotificationFactory {
         trail: Trail,
         forecast: WeatherForecast?
     ): Notification
-    fun createWaitListPromotion(promotedSignUpId: UUID): Notification
+    fun createWaitListPromotion(hikerId: UUID, emailAddress: String, hikeId: UUID): Notification
 }

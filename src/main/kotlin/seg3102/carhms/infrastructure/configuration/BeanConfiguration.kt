@@ -2,9 +2,17 @@ package seg3102.carhms.infrastructure.configuration
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.DomainEventEmitter
 import seg3102.carhms.application.usecases.RegisterHiker
+import seg3102.carhms.application.usecases.SignUpForHike
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
+import seg3102.carhms.application.usecases.impl.SignUpForHikeImpl
+import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
+import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
+import seg3102.carhms.domain.notificationsystem.facade.impl.NotificationFacadeImpl
+import seg3102.carhms.domain.notificationsystem.factories.NotificationFactory
+import seg3102.carhms.domain.notificationsystem.repositories.NotificationRepository
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import seg3102.carhms.domain.profilemanagement.facade.impl.ProfileFacadeImpl
 import seg3102.carhms.domain.profilemanagement.factories.HikerFactory
@@ -47,5 +55,22 @@ class BeanConfiguration {
     ): RegisterHiker = RegisterHikerImpl(
         userAccountFacade = userAccountFacade,
         profileFacade = profileFacade,
+    )
+
+    @Bean
+    fun signUpForHike(
+        hikeFacade: HikeFacade,
+        profileFacade: ProfileFacade
+    ): SignUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade)
+
+    @Bean
+    fun notificationFacade(
+        notificationFactory: NotificationFactory,
+        emailService: EmailService,
+        notificationRepository: NotificationRepository
+    ): NotificationFacade = NotificationFacadeImpl(
+        notificationFactory,
+        emailService,
+        notificationRepository
     )
 }

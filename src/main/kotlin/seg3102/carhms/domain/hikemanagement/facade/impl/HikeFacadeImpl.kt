@@ -44,6 +44,8 @@ class HikeFacadeImpl(
 
     override fun getHike(hikeId: UUID): Hike? = hikeRepository.find(hikeId)
 
+    override fun getAllHikes(): List<Hike> = hikeRepository.findAll()
+
     override fun validateHike(hikeId: UUID): Pair<HikeStatus, String>? {
         val hike = hikeRepository.find(hikeId) ?: return null
         return hike.status to hike.difficulty
@@ -72,9 +74,19 @@ class HikeFacadeImpl(
 
     override fun cancelSignUp(hikeId: UUID, signUpId: UUID): UUID? {
         val hike = hikeRepository.find(hikeId) ?: return null
+        val cancelledSignUp = hike.snapshotSignUps().find { it.id == signUpId } ?: return null
+        if (cancelledSignUp.status == SignUpStatus.CANCELLED) return null
         val promotedId = hike.cancelSignUp(signUpId)
         hikeRepository.save(hike)
-        eventEmitter.emit(CancelledSignUp(UUID.randomUUID(), LocalDateTime.now(), signUpId))
+        eventEmitter.emit(
+            CancelledSignUp(
+                UUID.randomUUID(),
+                LocalDateTime.now(),
+                hikeId,
+                signUpId,
+                cancelledSignUp.hikerId
+            )
+        )
         return promotedId
     }
 

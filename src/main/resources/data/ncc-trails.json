@@ -1,0 +1,36 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-0000000000e1",
+    "name": "Mer Bleue Boardwalk",
+    "type": "BOARDWALK",
+    "surface": "BOARDWALK",
+    "difficulty": "EASY",
+    "parkingAvail": true,
+    "hikingPermitted": true,
+    "season": "YEAR",
+    "startMonth": "January",
+    "endMonth": "December",
+    "sector": "Ottawa East",
+    "area": "Greenbelt",
+    "latitude": 45.414,
+    "longitude": -75.522,
+    "path": "Accessible loop through the Mer Bleue wetland."
+  },
+  {
+    "id": "00000000-0000-0000-0000-0000000000e2",
+    "name": "Carp Ridge Trail",
+    "type": "HIKING",
+    "surface": "NATURAL",
+    "difficulty": "MODERATE",
+    "parkingAvail": true,
+    "hikingPermitted": true,
+    "season": "YEAR",
+    "startMonth": "January",
+    "endMonth": "December",
+    "sector": "Carp",
+    "area": "Ottawa Valley",
+    "latitude": 45.268,
+    "longitude": -76.018,
+    "path": "Forest route with a gradual ridge climb."
+  }
+]

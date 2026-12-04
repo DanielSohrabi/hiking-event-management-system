@@ -7,6 +7,7 @@ import java.util.UUID
 
 interface HikeRepository {
     fun find(hikeId: UUID): Hike?
+    fun findAll(): List<Hike>
     fun findByQuery(hikeQuery: HikeQueryDto, skillLevel: SkillLevel?): List<Hike>?
     fun findByDateAsc(skillLevel: SkillLevel?): List<Hike>?
     fun save(hike: Hike)

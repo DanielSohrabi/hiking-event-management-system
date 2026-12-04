@@ -14,6 +14,7 @@ interface HikeFacade {
     fun create(specification: HikeSpecification, now: LocalDateTime): UUID
     fun cancel(id: UUID, userId: UUID, isAdministrator: Boolean, reason: String, now: LocalDateTime): List<UUID>
     fun getHike(hikeId: UUID): Hike?
+    fun getAllHikes(): List<Hike>
     fun validateHike(hikeId: UUID): Pair<HikeStatus, String>?
     fun getHikeStatus(hikeId: UUID): HikeStatus?
     fun getSignUpStatus(hikeId: UUID, signUpId: UUID): SignUpStatus?

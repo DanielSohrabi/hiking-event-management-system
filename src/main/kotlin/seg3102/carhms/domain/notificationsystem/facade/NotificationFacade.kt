@@ -6,7 +6,7 @@ import seg3102.carhms.domain.weathermanagement.entities.WeatherForecast
 import java.util.UUID
 
 interface NotificationFacade {
-    fun waitListPromotion(promotedSignUpId: UUID): Boolean
+    fun waitListPromotion(hikerId: UUID, emailAddress: String, hikeId: UUID): Boolean
     fun sendHikeReminder(
         hikerId: UUID,
         email: String,
