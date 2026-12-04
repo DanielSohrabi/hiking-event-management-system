@@ -50,8 +50,9 @@ class SignUpForHikeImpl(
             SignUpStatus.CONFIRMED ->
                 "Your sign-up for ${hike.title} is confirmed."
             SignUpStatus.WAITLISTED -> {
-                val position = hike.signUps.count { it.status == SignUpStatus.WAITLISTED }
-                "Your sign-up for ${hike.title} is waitlisted. Your position is $position."
+                val position = hike.getWaitlistPosition(signUp.id)
+                    ?: throw IllegalStateException("Waitlisted sign-up is missing")
+                "Hike sign-up waitlisted; waitlist position: $position"
             }
             SignUpStatus.CANCELLED -> error("A new sign-up cannot be cancelled")
         }

@@ -13,6 +13,7 @@ import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.repositories.HikeRepository
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
 import seg3102.carhms.domain.hikemanagement.factories.HikeFactory
+import seg3102.carhms.domain.hikemanagement.factories.SignUpFactory
 import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSpecification
 import java.time.LocalDateTime
 import java.util.UUID
@@ -20,7 +21,8 @@ import java.util.UUID
 class HikeFacadeImpl(
     private val hikeRepository: HikeRepository,
     private val eventEmitter: DomainEventEmitter,
-    private val factory: HikeFactory
+    private val factory: HikeFactory,
+    private val signUpFactory: SignUpFactory
 ) : HikeFacade {
     override fun create(specification: HikeSpecification, now: LocalDateTime): UUID {
         require(specification.schedule.registrationDeadline > now) { "Registration must still be open" }
@@ -60,7 +62,7 @@ class HikeFacadeImpl(
     override fun processSignUp(hikeId: UUID, hikerId: UUID): SignUp? {
         val hike = hikeRepository.find(hikeId) ?: return null
         val wasFull = hike.status == HikeStatus.FULL
-        val signUp = hike.addSignUp(hikerId)
+        val signUp = hike.addSignUp(hikerId, signUpFactory)
         hike.updateStatusFull()
         val stateChanges = hike.inspectStateChanges(signUp, wasFull)
         hikeRepository.save(hike)

@@ -26,6 +26,10 @@ interface HikeJpaConverter {
     @Mapping(target = "cancelledBy", source = "cancellation.userId")
     @Mapping(target = "cancellationReason", source = "cancellation.reason")
     @Mapping(target = "cancelledAt", source = "cancellation.cancelledAt")
+    @Mapping(
+        target = "signUps",
+        expression = "java(hike.snapshotSignUps().stream().map(this::toJpa).collect(java.util.stream.Collectors.toList()))"
+    )
     fun toJpa(hike: Hike): HikeJpaEntity
 
     @Mapping(

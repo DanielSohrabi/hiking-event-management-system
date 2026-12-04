@@ -9,6 +9,7 @@ import seg3102.carhms.application.dtos.queries.OrganizerLevel
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
 import seg3102.carhms.domain.hikemanagement.facade.impl.HikeFacadeImpl
 import seg3102.carhms.contracts.testStubs.factories.HikeFactoryStub
+import seg3102.carhms.contracts.testStubs.factories.SignUpFactoryStub
 import seg3102.carhms.contracts.testStubs.repositories.HikeRepositoryStub
 import seg3102.carhms.contracts.testStubs.services.EventEmitterStub
 import seg3102.carhms.domain.trail.entities.*
@@ -20,8 +21,9 @@ import java.util.UUID
 class HikeFixture(
     val repository: HikeRepositoryStub = HikeRepositoryStub(),
     val emitter: EventEmitterStub = EventEmitterStub(),
-    val facade: HikeFacadeImpl = HikeFacadeImpl(repository, emitter, HikeFactoryStub())
+    val signUpFactory: SignUpFactoryStub = SignUpFactoryStub()
 ) {
+    val facade: HikeFacadeImpl = HikeFacadeImpl(repository, emitter, HikeFactoryStub(), signUpFactory)
     val clock: Clock = Clock.fixed(Instant.parse("2026-11-06T12:00:00Z"), ZoneOffset.UTC)
     val now: LocalDateTime = LocalDateTime.now(clock)
     val organizer: UUID = UUID.randomUUID()
@@ -75,8 +77,8 @@ class HikeFixture(
         hike = factory.create(HikeSpecification(organizer, trail!!.id, "Existing hike", "Test hike",
             HikeSchedule(start, Duration.ofHours(2), deadline), 1, "MODERATE", MeetingPoint(45.5, -75.9)))
         val joined = deadline.minusDays(1)
-        hike.processSignUp(UUID.randomUUID(), joined)
-        hike.processSignUp(UUID.randomUUID(), joined.plusMinutes(1))
+        hike.processSignUp(UUID.randomUUID(), signUpFactory, joined)
+        hike.processSignUp(UUID.randomUUID(), signUpFactory, joined.plusMinutes(1))
         if (closed) hike.closeHike()
         repository.save(hike)
         return hike

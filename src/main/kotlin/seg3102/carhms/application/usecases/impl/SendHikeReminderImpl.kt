@@ -26,7 +26,7 @@ class SendHikeReminderImpl(
             hike.meetingPoint
         )
 
-        val confirmedSignUps = hike.signUps.filter { it.status == SignUpStatus.CONFIRMED }
+        val confirmedSignUps = hike.confirmedSignUps()
         if (confirmedSignUps.isEmpty()) return false
 
         for (signUp in confirmedSignUps) {

@@ -4,6 +4,7 @@ import seg3102.carhms.domain.common.DomainEvent
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
 import seg3102.carhms.domain.hikemanagement.events.HikeBecameFull
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
+import seg3102.carhms.domain.hikemanagement.factories.SignUpFactory
 import seg3102.carhms.domain.hikemanagement.valueobjects.Cancellation
 import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSchedule
 import seg3102.carhms.domain.hikemanagement.valueobjects.MeetingPoint
@@ -21,11 +22,26 @@ class Hike(
     var schedule: HikeSchedule,
     var meetingPoint: MeetingPoint,
     var status: HikeStatus = HikeStatus.OPEN,
-    val signUps: MutableList<SignUp> = mutableListOf(),
+    private val signUps: MutableList<SignUp> = mutableListOf(),
     var cancellation: Cancellation? = null
 ) {
     val remainingSpots: Int
         get() = capacity - signUps.count { it.status == SignUpStatus.CONFIRMED }
+
+    fun snapshotSignUps(): List<SignUp> = signUps.toList()
+
+    fun confirmedSignUps(): List<SignUp> =
+        signUps.filter { it.status == SignUpStatus.CONFIRMED }.toList()
+
+    fun getWaitlistPosition(signUpId: UUID): Int? {
+        val signUp = signUps.find { it.id == signUpId } ?: return null
+        if (signUp.status != SignUpStatus.WAITLISTED) return null
+        return signUps
+            .filter { it.status == SignUpStatus.WAITLISTED }
+            .sortedBy { it.joinedAt }
+            .indexOf(signUp)
+            .let { if (it >= 0) it + 1 else null }
+    }
 
     fun cancel(userId: UUID, reason: String, now: LocalDateTime): List<HikeEvent> {
         require(now < schedule.startDate && status != HikeStatus.CANCELLED) { "Hike cannot be cancelled" }
@@ -46,7 +62,11 @@ class Hike(
         status = HikeStatus.CLOSED
     }
 
-    fun addSignUp(hikerId: UUID, joinedAt: LocalDateTime = LocalDateTime.now()): SignUp {
+    fun addSignUp(
+        hikerId: UUID,
+        factory: SignUpFactory,
+        joinedAt: LocalDateTime = LocalDateTime.now()
+    ): SignUp {
         require(status == HikeStatus.OPEN || status == HikeStatus.FULL) {
             "Hikers can only sign up for open or full hikes"
         }
@@ -62,7 +82,7 @@ class Hike(
         } else {
             SignUpStatus.WAITLISTED
         }
-        val signUp = SignUp(UUID.randomUUID(), hikerId, joinedAt, signUpStatus)
+        val signUp = factory.create(hikerId, joinedAt, signUpStatus)
         signUps.add(signUp)
 
         return signUp
@@ -95,8 +115,12 @@ class Hike(
         return events
     }
 
-    fun processSignUp(hikerId: UUID, joinedAt: LocalDateTime = LocalDateTime.now()): SignUp {
-        val signUp = addSignUp(hikerId, joinedAt)
+    fun processSignUp(
+        hikerId: UUID,
+        factory: SignUpFactory,
+        joinedAt: LocalDateTime = LocalDateTime.now()
+    ): SignUp {
+        val signUp = addSignUp(hikerId, factory, joinedAt)
         updateStatusFull()
         return signUp
     }
