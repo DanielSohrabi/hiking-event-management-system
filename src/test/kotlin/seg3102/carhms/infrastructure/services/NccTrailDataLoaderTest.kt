@@ -26,7 +26,7 @@ class NccTrailDataLoaderTest {
         loader.run(args)
 
         val trails = repository.findAll()
-        assertEquals(2, trails.size)
+        assertEquals(13, trails.size)
         assertEquals(trails.size, trails.map { it.id }.toSet().size)
         assertTrue(trails.all { it.id != UUID(0, 0) })
     }
