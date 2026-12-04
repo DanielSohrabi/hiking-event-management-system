@@ -5,6 +5,7 @@ import seg3102.carhms.domain.hikemanagement.valueobjects.Cancellation
 import kotlin.test.assertNull
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotEquals
+import kotlin.test.assertFailsWith
 
 import io.cucumber.java.Before
 import io.cucumber.java.en.And
@@ -57,6 +58,7 @@ import seg3102.carhms.domain.userauthentication.facade.UserAccountFacade
 import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImpl
 import seg3102.carhms.domain.userauthentication.valueobjects.Credentials
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
+import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.infrastructure.services.HikeDomainEventListener
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -231,7 +233,12 @@ class StepsDefinition {
     }
 
     @Given("the registration deadline for the hike has been reached")
-    fun registrationDeadlineReached() = Unit
+    fun registrationDeadlineReached() {
+        hike.schedule = hike.schedule.copy(
+            registrationDeadline = LocalDateTime.now().minusMinutes(1)
+        )
+        hikeRepository.save(hike)
+    }
 
     @Given("at least one hiker has a confirmed sign-up for the scheduled hike")
     fun confirmedHikerExists() {
@@ -272,18 +279,36 @@ class StepsDefinition {
 
     @Then("the hike is marked as {string} within the system")
     fun hikeIsMarkedClosed(status: String) {
-        assertEquals(status.uppercase(), hike.status.name.lowercase().uppercase())
+        val storedHike = assertNotNull(hikeRepository.find(hike.id))
+        assertEquals(status.uppercase(), storedHike.status.name)
+    }
+
+    @Then("the hike closed event is emitted")
+    fun hikeClosedEventEmitted() {
+        assertEquals(1, eventEmitter.events.filterIsInstance<HikeClosed>().count { it.hikeId == hike.id })
     }
 
     @Then("hikers are unable to sign up for this hike")
     fun hikersCannotSignUp() {
-        assertFalse(hike.status == HikeStatus.OPEN || hike.status == HikeStatus.FULL)
+        val newHikerId = UUID.randomUUID()
+        hikerRepository.addEmail(newHikerId, "another-hiker@example.com")
+        val signUpsBefore = assertNotNull(hikeRepository.find(hike.id)).snapshotSignUps()
+
+        assertFailsWith<IllegalArgumentException> {
+            signUpForHike.signUpForHike(SignUpHikeDto(hike.id.toString(), newHikerId.toString()))
+        }
+
+        val storedHike = assertNotNull(hikeRepository.find(hike.id))
+        assertEquals(signUpsBefore.map { it.id }, storedHike.snapshotSignUps().map { it.id })
     }
 
     @Then("hikers who have already signed up for the hike are unable to cancel their sign-up")
     fun hikersCannotCancelSignUp() {
-        val signUp = hike.snapshotSignUps().first()
+        val signUp = assertNotNull(hikeRepository.find(hike.id)).snapshotSignUps().first()
+        val statusBefore = signUp.status
         assertFalse(cancelSignUp.cancelSignUp(hike.id, signUp.id))
+        val storedHike = assertNotNull(hikeRepository.find(hike.id))
+        assertEquals(statusBefore, storedHike.getSignUpStatus(signUp.id))
     }
 
     @Then("all hikers who have a confirmed sign-up for the hike receive an email with the hike's date, start time, trail, and starting point")
