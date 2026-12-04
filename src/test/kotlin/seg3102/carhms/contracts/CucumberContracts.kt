@@ -9,6 +9,7 @@ import org.junit.platform.suite.api.Suite
 @Suite
 @IncludeEngines("cucumber")
 @SelectClasspathResource("contracts/create_hike.feature")
+@SelectClasspathResource("contracts/register_hiker.feature")
 @SelectClasspathResource("contracts/cancel_hike.feature")
 @SelectClasspathResource("contracts/close_hike.feature")
 @SelectClasspathResource("contracts/send_hike_reminder.feature")
