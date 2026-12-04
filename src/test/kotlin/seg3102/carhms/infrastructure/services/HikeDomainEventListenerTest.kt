@@ -9,10 +9,12 @@ import seg3102.carhms.domain.hikemanagement.entities.SignUp
 import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
+import seg3102.carhms.domain.hikemanagement.events.SignUpPromoted
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.factories.SignUpFactory
 import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSchedule
 import seg3102.carhms.domain.hikemanagement.valueobjects.MeetingPoint
+import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import java.time.Duration
 import java.time.LocalDateTime
@@ -28,7 +30,12 @@ class HikeDomainEventListenerTest {
         val hikeFacade = Mockito.mock(HikeFacade::class.java)
         Mockito.`when`(hikeFacade.getHike(hike.id)).thenReturn(hike)
         val emailService = EmailServiceStub()
-        val listener = HikeDomainEventListener(hikeFacade, profileFacade, emailService)
+        val listener = HikeDomainEventListener(
+            hikeFacade,
+            profileFacade,
+            emailService,
+            Mockito.mock(NotificationFacade::class.java)
+        )
 
         listener.onHikeEvent(HikeEvent(hike.id, "HikeCreated", LocalDateTime.now(), hike.creatorId))
 
@@ -56,12 +63,46 @@ class HikeDomainEventListenerTest {
         val hikeFacade = Mockito.mock(HikeFacade::class.java)
         Mockito.`when`(hikeFacade.getHike(hike.id)).thenReturn(hike)
         val emailService = EmailServiceStub()
-        val listener = HikeDomainEventListener(hikeFacade, profileFacade, emailService)
+        val listener = HikeDomainEventListener(
+            hikeFacade,
+            profileFacade,
+            emailService,
+            Mockito.mock(NotificationFacade::class.java)
+        )
 
         listener.onHikeClosed(HikeClosed(UUID.randomUUID(), LocalDateTime.now(), hike.id))
 
         assertEquals("hiker@example.test", emailService.messages.single().first)
         assertEquals("Registration closed", emailService.messages.single().second.substringBefore('\n'))
+    }
+
+    @Test
+    fun `waitlist promotion event notifies the promoted hiker`() {
+        val hike = testHike()
+        val hikerId = UUID.randomUUID()
+        val email = "promoted@example.test"
+        val profileFacade = Mockito.mock(ProfileFacade::class.java)
+        Mockito.`when`(profileFacade.getHikerEmailAddress(hikerId)).thenReturn(email)
+        val hikeFacade = Mockito.mock(HikeFacade::class.java)
+        Mockito.`when`(hikeFacade.getHike(hike.id)).thenReturn(hike)
+        val notificationFacade = Mockito.mock(NotificationFacade::class.java)
+        val listener = HikeDomainEventListener(
+            hikeFacade,
+            profileFacade,
+            EmailServiceStub(),
+            notificationFacade
+        )
+        val event = SignUpPromoted(
+            UUID.randomUUID(),
+            LocalDateTime.now(),
+            hike.id,
+            UUID.randomUUID(),
+            hikerId
+        )
+
+        listener.onSignUpPromoted(event)
+
+        Mockito.verify(notificationFacade).waitListPromotion(hikerId, email, hike.id)
     }
 
     private fun testHike() = Hike(

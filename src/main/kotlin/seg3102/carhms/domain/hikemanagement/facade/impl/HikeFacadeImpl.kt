@@ -9,6 +9,7 @@ import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.hikemanagement.entities.SignUp
 import seg3102.carhms.domain.hikemanagement.events.CancelledSignUp
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
+import seg3102.carhms.domain.hikemanagement.events.SignUpPromoted
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.repositories.HikeRepository
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
@@ -87,6 +88,23 @@ class HikeFacadeImpl(
                 cancelledSignUp.hikerId
             )
         )
+        if (promotedId != null) {
+            val promotedSignUp = requireNotNull(hike.snapshotSignUps().find { it.id == promotedId }) {
+                "Promoted sign-up $promotedId was not found on hike $hikeId"
+            }
+            check(promotedSignUp.status == SignUpStatus.CONFIRMED) {
+                "Promoted sign-up $promotedId is not confirmed"
+            }
+            eventEmitter.emit(
+                SignUpPromoted(
+                    UUID.randomUUID(),
+                    LocalDateTime.now(),
+                    hikeId,
+                    promotedSignUp.id,
+                    promotedSignUp.hikerId
+                )
+            )
+        }
         return promotedId
     }
 

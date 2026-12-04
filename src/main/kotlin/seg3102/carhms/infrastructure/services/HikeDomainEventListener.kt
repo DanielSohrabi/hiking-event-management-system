@@ -3,11 +3,13 @@ package seg3102.carhms.infrastructure.services
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import seg3102.carhms.application.services.EmailService
+import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.domain.hikemanagement.events.CancelledSignUp
 import seg3102.carhms.domain.hikemanagement.events.HikeBecameFull
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.domain.hikemanagement.events.HikeEvent
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
+import seg3102.carhms.domain.hikemanagement.events.SignUpPromoted
 import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
@@ -16,7 +18,8 @@ import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 class HikeDomainEventListener(
     private val hikeFacade: HikeFacade,
     private val profileFacade: ProfileFacade,
-    private val emailService: EmailService
+    private val emailService: EmailService,
+    private val notificationFacade: NotificationFacade
 ) {
 
     @EventListener
@@ -108,6 +111,18 @@ class HikeDomainEventListener(
         emailService.sendEmail(
             emailFor(event.hikerId),
             "Sign-up cancelled\nYour sign-up for '${hike.title}' has been cancelled."
+        )
+    }
+
+    @EventListener
+    fun onSignUpPromoted(event: SignUpPromoted) {
+        val hike = requireNotNull(hikeFacade.getHike(event.hikeId)) {
+            "Hike ${event.hikeId} was not found for its promotion event"
+        }
+        notificationFacade.waitListPromotion(
+            event.hikerId,
+            emailFor(event.hikerId),
+            hike.id
         )
     }
 

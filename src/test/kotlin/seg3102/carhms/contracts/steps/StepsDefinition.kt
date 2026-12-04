@@ -59,6 +59,7 @@ import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImp
 import seg3102.carhms.domain.userauthentication.valueobjects.Credentials
 import seg3102.carhms.domain.hikemanagement.events.SignUpCreated
 import seg3102.carhms.domain.hikemanagement.events.HikeClosed
+import seg3102.carhms.domain.hikemanagement.events.SignUpPromoted
 import seg3102.carhms.infrastructure.services.HikeDomainEventListener
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -141,11 +142,6 @@ class StepsDefinition {
         eventEmitter = EventEmitterStub()
         profileFacade = ProfileFacadeImpl(hikerRepository, HikerFactoryStub(), eventEmitter)
         hikeFacade = HikeFacadeImpl(hikeRepository, eventEmitter, HikeFactoryStub(), signUpFactory)
-        eventEmitter.eventHandler = { event ->
-            if (event is SignUpCreated) {
-                HikeDomainEventListener(hikeFacade, profileFacade, emailService).onSignUpCreated(event)
-            }
-        }
         hikeScenario = HikeFixture(hikeRepository, eventEmitter, signUpFactory)
         val trailFacade = TrailFacadeImpl(trailRepository)
         registerHiker = RegisterHikerImpl(userAccountFacade, profileFacade)
@@ -160,6 +156,14 @@ class StepsDefinition {
             emailService,
             notificationRepository
         )
+        val hikeDomainEventListener =
+            HikeDomainEventListener(hikeFacade, profileFacade, emailService, notificationFacade)
+        eventEmitter.eventHandler = { event ->
+            when (event) {
+                is SignUpCreated -> hikeDomainEventListener.onSignUpCreated(event)
+                is SignUpPromoted -> hikeDomainEventListener.onSignUpPromoted(event)
+            }
+        }
         closeHike = CloseHikeImpl(hikeFacade)
         signUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade)
         sendReminder = SendHikeReminderImpl(
@@ -191,7 +195,7 @@ class StepsDefinition {
         membershipStatus = MembershipStatus.ACTIVE
         legalGuardianName = null
         
-        cancelSignUp = CancelSignUpImpl(hikeFacade, notificationFacade, profileFacade)
+        cancelSignUp = CancelSignUpImpl(hikeFacade)
         firstWaitlistedSignUp = null
     }
 
@@ -430,6 +434,15 @@ class StepsDefinition {
     fun firstWaitlistedHikerConfirmed() {
         assertNotNull(firstWaitlistedSignUp)
         assertEquals(SignUpStatus.CONFIRMED, hike.getSignUpStatus(firstWaitlistedSignUp!!.id))
+        val promotedSignUp = requireNotNull(firstWaitlistedSignUp)
+        assertTrue(eventEmitter.events.filterIsInstance<SignUpPromoted>().any {
+            it.hikeId == hike.id &&
+                it.signUpId == promotedSignUp.id &&
+                it.hikerId == promotedSignUp.hikerId
+        })
+        assertTrue(emailService.messages.any {
+            it.first == "waitlisted@example.com" && it.second.contains("Waitlist Promotion")
+        })
     }
 
     @Then("the hike status is changed to open")
