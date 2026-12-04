@@ -23,7 +23,7 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
   template: `
     <section>
       <p class="eyebrow">Your account</p>
-      <h1 class="page-heading">Hiker profile</h1>
+      <h1 class="page-heading">My Profile</h1>
       <p class="page-intro">Keep your contact details and emergency information up to date.</p>
       <p class="preview-notice">Preview only: profile data is not loaded or saved until the profile API and authentication are connected.</p>
 

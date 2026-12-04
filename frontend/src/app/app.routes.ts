@@ -32,7 +32,7 @@ export const routes: Routes = [
     path: 'profile',
     loadComponent: () => import('./features/profile/profile-page').then((pages) => pages.HikerProfilePage),
     canActivate: [authGuard, hikerRoleGuard],
-    title: 'Hiker profile | PathFinder',
+    title: 'My Profile | PathFinder',
   },
   { path: '**', redirectTo: 'hikes' },
 ];
