@@ -9,11 +9,6 @@ export const routes: Routes = [
     title: 'Browse hikes | PathFinder',
   },
   {
-    path: 'hikes/:id',
-    loadComponent: () => import('./features/hikes/hike-pages').then((pages) => pages.HikeDetailPage),
-    title: 'Hike details | PathFinder',
-  },
-  {
     path: 'sign-in',
     loadComponent: () => import('./features/auth/auth-pages').then((pages) => pages.SignInPage),
     title: 'Sign in | PathFinder',
