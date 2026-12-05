@@ -19,6 +19,7 @@ data class CancelHikeRequest(val reason: String)
 
 @RestController
 class HikeManagementController(private val create: CreateHike, private val cancel: CancelHike,
+                               private val cancelSignUp: CancelSignUp,
                                private val manage: ManageHikes, private val currentUser: CurrentUser) {
     @GetMapping("/api/manage/hikes")
     @Transactional(readOnly = true)
@@ -39,6 +40,23 @@ class HikeManagementController(private val create: CreateHike, private val cance
     @Transactional
     fun cancel(@PathVariable id: UUID, @RequestBody request: CancelHikeRequest): Map<String, Boolean> =
         mapOf("cancelled" to cancel.cancelHike(currentUser.id(), id, request.reason.trim()))
+
+    @DeleteMapping("/api/hikes/{hikeId}/signups/{signUpId}")
+    @Transactional
+    fun cancelSignUp(
+        @PathVariable hikeId: UUID,
+        @PathVariable signUpId: UUID,
+    ): ResponseEntity<Unit> {
+        currentUser.id()
+        if (!cancelSignUp.cancelSignUp(hikeId, signUpId)) {
+            throw ApiException(
+                HttpStatus.CONFLICT,
+                "CANCEL_SIGNUP_REJECTED",
+                "The sign-up could not be cancelled",
+            )
+        }
+        return ResponseEntity.noContent().build()
+    }
 
     @ExceptionHandler(IllegalStateException::class)
     fun forbidden(exception: IllegalStateException): ResponseEntity<ApiError> =
