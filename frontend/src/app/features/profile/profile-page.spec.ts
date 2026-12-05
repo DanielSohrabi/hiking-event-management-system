@@ -84,12 +84,17 @@ describe('HikerProfilePage', () => {
     const saveButton = findButton(host, 'Save Changes');
     expect(saveButton?.disabled).toBe(true);
 
-    // Edit Phone field -> stage change -> Save Changes
     findButtonByAriaLabel(host, 'Edit Phone')?.click();
     fixture.detectChanges();
 
     const phoneInput = host.querySelector('input[name="phoneNum"]') as HTMLInputElement;
     expect(phoneInput).toBeTruthy();
+
+    phoneInput.value = 'invalid';
+    phoneInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(findButton(host, 'Accept')?.disabled).toBe(true);
+
     phoneInput.value = '613-555-0199';
     phoneInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -125,7 +130,7 @@ describe('HikerProfilePage', () => {
     expect(host.textContent).toContain('Personal details updated.');
   });
 
-  it('loads any hiker for an admin and submits membership status and leader certification updates', () => {
+  it('loads any hiker for an admin and submits membership status and leader certification forms', () => {
     setup('hiker-42', 'ROLE_ADMIN');
     const fixture = TestBed.createComponent(HikerProfilePage);
     fixture.detectChanges();
@@ -139,7 +144,7 @@ describe('HikerProfilePage', () => {
     expect(host.textContent).toContain('Record Leader Certification');
 
     const instance = fixture.componentInstance;
-    instance.adminStatus.set('SUSPENDED');
+    instance.statusForm.controls.status.setValue('SUSPENDED');
     fixture.detectChanges();
 
     findButton(host, 'Update Status')?.click();
@@ -155,10 +160,16 @@ describe('HikerProfilePage', () => {
     fixture.detectChanges();
     expect(host.textContent).toContain('Membership status updated.');
 
-    instance.certNumber.set('CERT-2026');
-    instance.certIssueDate.set('2026-01-15');
-    instance.certExpiryDate.set('2028-01-15');
-    instance.certOrganizerLevel.set('DIFFICULT');
+    instance.certForm.setValue({
+      certificateNumber: 'CERT-2026',
+      issueDate: '2026-01-15',
+      expiryDate: '2026-01-15',
+      organizerLevel: 'DIFFICULT',
+    });
+    fixture.detectChanges();
+    expect(findButton(host, 'Record Certification')?.disabled).toBe(true);
+
+    instance.certForm.controls.expiryDate.setValue('2028-01-15');
     fixture.detectChanges();
 
     findButton(host, 'Record Certification')?.click();
