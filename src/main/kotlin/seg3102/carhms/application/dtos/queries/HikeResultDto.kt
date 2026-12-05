@@ -1,5 +1,6 @@
 package seg3102.carhms.application.dtos.queries
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -17,6 +18,8 @@ data class HikeResultDto(
     val status: String,
     val capacity: Int,
     val remainingSpots: Int,
+    @get:JsonProperty("isOrganizer")
     val isOrganizer: Boolean,
+    @get:JsonProperty("isParticipating")
     val isParticipating: Boolean,
 )

@@ -71,6 +71,43 @@ class HikeManagementTests {
     }
 
     @Test
+    fun `publicly browses hikes with filters and optional signed-in hiker`() {
+        val id = create()
+        val trailName = checkNotNull(db.queryForObject(
+            "SELECT name FROM trails WHERE id=?",
+            String::class.java,
+            UUID.fromString(trail),
+        ))
+
+        mvc.perform(
+            get("/api/hikes")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "easy"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].trailName").value(trailName))
+            .andExpect(jsonPath("$[0].organizerName").value("Demo Hiker"))
+            .andExpect(jsonPath("$[0].isOrganizer").value(false))
+
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].isOrganizer").value(true))
+
+        mvc.perform(get("/api/hikes").param("difficulty", "unlisted"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("difficulty"))
+    }
+
+    @Test
     fun `rejects anonymous unqualified and invalid requests without saving`() {
         mvc.perform(post("/api/hikes").contentType(MediaType.APPLICATION_JSON).content(payload())).andExpect(status().isUnauthorized)
         user("hiker@example.test")
