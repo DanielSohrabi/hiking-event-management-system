@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, hikerRoleGuard } from './auth';
+import { adminRoleGuard, authGuard, hikerRoleGuard } from './auth';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'hikes' },
@@ -34,6 +34,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/profile/profile-page').then((pages) => pages.HikerProfilePage),
     canActivate: [authGuard, hikerRoleGuard],
     title: 'My Profile | PathFinder',
+  },
+  {
+    path: 'profile/:hikerId',
+    loadComponent: () => import('./features/profile/profile-page').then((pages) => pages.HikerProfilePage),
+    canActivate: [authGuard, adminRoleGuard],
+    title: 'Hiker Profile | PathFinder',
   },
   { path: 'create-hike', loadComponent: () => import('./features/hikes/create-hike-page').then((p) => p.CreateHikePage), canActivate: [authGuard, hikerRoleGuard], title: 'Create Hike | PathFinder' },
   { path: 'my-hikes', loadComponent: () => import('./features/hikes/manage-hikes-page').then((p) => p.ManageHikesPage), canActivate: [authGuard], title: 'My Hikes | PathFinder' },

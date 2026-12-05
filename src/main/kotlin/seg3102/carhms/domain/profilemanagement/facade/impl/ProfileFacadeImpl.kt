@@ -28,6 +28,9 @@ class ProfileFacadeImpl(
         return hikerRepository.find(hikerId)
     }
 
+    override fun getAllHikers(): List<Hiker> =
+        hikerRepository.findAll()
+
     override fun getUserByAccountId(userAccountId: UUID): Hiker? =
         hikerRepository.findByUserAccountId(userAccountId)
 
