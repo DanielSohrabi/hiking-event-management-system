@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+export type HikeSignUpStatus = 'CONFIRMED' | 'WAITLISTED';
+
 export interface HikeBrowseResponse {
   id: string;
   title: string;
@@ -16,13 +18,18 @@ export interface HikeBrowseResponse {
   status: string;
   latitude: number;
   longitude: number;
+  userSignUpStatus: HikeSignUpStatus | null;
+  userWaitlistPosition: number | null;
 }
 
-export interface SignUpHikeResponse {
-  signUpId: string;
-  signUpStatus: 'CONFIRMED' | 'WAITLISTED';
-  hikeStatus: string;
+export interface HikeSignUpState {
+  signUpStatus: HikeSignUpStatus;
   waitlistPosition: number | null;
+}
+
+export interface SignUpHikeResponse extends HikeSignUpState {
+  signUpId: string;
+  hikeStatus: string;
 }
 
 @Injectable({ providedIn: 'root' })

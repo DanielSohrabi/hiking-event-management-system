@@ -107,6 +107,12 @@ class HikeManagementTests {
             "FULL",
             db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
         )
+        mvc.perform(
+            get("/api/hikes").header("Authorization", "Bearer $firstToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].userSignUpStatus").value("CONFIRMED"))
+            .andExpect(jsonPath("$[0].userWaitlistPosition").doesNotExist())
 
         mvc.perform(
             post("/api/hikes/$hikeId/signups")
@@ -131,6 +137,12 @@ class HikeManagementTests {
                 secondProfileId,
             ),
         )
+        mvc.perform(
+            get("/api/hikes/$hikeId").header("Authorization", "Bearer $secondToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.userSignUpStatus").value("WAITLISTED"))
+            .andExpect(jsonPath("$.userWaitlistPosition").value(1))
     }
 
     @Test

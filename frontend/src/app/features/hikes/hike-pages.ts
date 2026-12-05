@@ -14,7 +14,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HikeApiService, HikeBrowseResponse, SignUpHikeResponse } from '../../api/hike-api.service';
+import {
+  HikeApiService,
+  HikeBrowseResponse,
+  HikeSignUpState,
+  SignUpHikeResponse,
+} from '../../api/hike-api.service';
 import { AuthService } from '../../auth';
 
 @Component({
@@ -270,6 +275,8 @@ export class BrowseHikesPage {
                   ? Math.max(0, hike.remainingSpots - 1)
                   : hike.remainingSpots,
               status: result.hikeStatus,
+              userSignUpStatus: result.signUpStatus,
+              userWaitlistPosition: result.waitlistPosition,
             },
       ),
     );
@@ -467,13 +474,13 @@ export class HikeDetailPage {
   selector: 'app-hike-sign-up-action',
   imports: [MatButtonModule, MatDialogModule, RouterLink],
   template: `
-    @if (completed(); as result) {
+    @if (displayedSignup(); as result) {
       <p class="success-banner" role="status" aria-live="polite">
         @if (result.signUpStatus === 'CONFIRMED') {
           You are confirmed for this hike.
         } @else {
           You are on the waitlist{{
-            result.waitlistPosition ? ' at position ' + result.waitlistPosition : ''
+            result.waitlistPosition !== null ? ' at position ' + result.waitlistPosition : ''
           }}.
         }
       </p>
@@ -523,6 +530,19 @@ export class HikeSignUpAction {
   protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   protected readonly completed = signal<SignUpHikeResponse | null>(null);
+
+  protected displayedSignup(): HikeSignUpState | null {
+    const completed = this.completed();
+    if (completed) return completed;
+
+    const hike = this.hike();
+    return hike.userSignUpStatus
+      ? {
+          signUpStatus: hike.userSignUpStatus,
+          waitlistPosition: hike.userWaitlistPosition,
+        }
+      : null;
+  }
 
   protected openConfirmation(): void {
     this.dialog

@@ -34,4 +34,30 @@ describe('hike API', () => {
       waitlistPosition: null,
     });
   });
+
+  it('returns the signed-in hiker signup state in browse responses', () => {
+    const hike = {
+      id: 'hike-123',
+      title: 'Ridge walk',
+      description: 'A moderate guided hike',
+      trailName: 'Carp Ridge Trail',
+      startDate: '2027-05-23T08:30:00',
+      registrationDeadline: '2027-05-22T08:30:00',
+      durationMinutes: 240,
+      capacity: 1,
+      remainingSpots: 0,
+      difficulty: 'MODERATE',
+      status: 'FULL',
+      latitude: 45.268,
+      longitude: -76.018,
+      userSignUpStatus: 'WAITLISTED',
+      userWaitlistPosition: 2,
+    };
+
+    api.browse().subscribe((hikes) => {
+      expect(hikes[0].userSignUpStatus).toBe('WAITLISTED');
+      expect(hikes[0].userWaitlistPosition).toBe(2);
+    });
+    http.expectOne({ method: 'GET', url: '/api/hikes' }).flush([hike]);
+  });
 });
