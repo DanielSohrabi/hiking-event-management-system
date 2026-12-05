@@ -159,7 +159,7 @@ class RestAuthSecurityTests {
     @Test
     fun `public hikes route is permitted without auth`() {
         mvc.perform(get("/api/hikes"))
-            .andExpect(status().isNotFound)
+            .andExpect(status().isMethodNotAllowed)
     }
 
     @Test

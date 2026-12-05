@@ -50,3 +50,7 @@ Both endpoints require an administrator JWT. Manual close closes all future open
 | Samarventhan | SS-SSUMO21      |
 | Abdul        | abdulrasool05   |
 | Ruqyyah      | ruqyyah1        |
+
+## Frontend
+
+The Docker Compose command above also builds and starts the Angular frontend. Open http://localhost:4200 to use the application.

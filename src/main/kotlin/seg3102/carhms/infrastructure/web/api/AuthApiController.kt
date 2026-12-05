@@ -51,12 +51,14 @@ data class AuthResponse(
     val userId: String,
     val email: String,
     val role: String,
+    val organizer: Boolean = false,
 )
 
 data class CurrentUserResponse(
     val userId: String,
     val email: String,
     val role: String,
+    val organizer: Boolean = false,
 )
 
 @RestController
@@ -67,6 +69,7 @@ class AuthApiController(
     private val registerHiker: RegisterHiker,
     private val userDetailsService: UserDetailsServiceImpl,
     private val currentUser: CurrentUser,
+    private val hikeAccess: seg3102.carhms.application.services.HikeAccessService,
 ) {
 
     @PostMapping("/login")
@@ -119,6 +122,7 @@ class AuthApiController(
                 userId = principal.id.toString(),
                 email = principal.username,
                 role = principal.role.name,
+                organizer = hikeAccess.organizerQualification(principal.id) != null,
             ),
         )
     }
@@ -129,5 +133,6 @@ class AuthApiController(
             userId = userDetails.id.toString(),
             email = userDetails.username,
             role = userDetails.role.name,
+            organizer = hikeAccess.organizerQualification(userDetails.id) != null,
         )
 }

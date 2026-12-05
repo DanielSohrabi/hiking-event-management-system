@@ -15,6 +15,10 @@ class HikerJpaAdapter(
 ) : HikerRepository {
 
     @Transactional(readOnly = true)
+    override fun findByUserAccountId(userId: UUID): Hiker? =
+        hikerRepository.findByUserAccountId(userId)?.let { hikerJpaConverter.toModel(it) }
+
+    @Transactional(readOnly = true)
     override fun find(hikerId: UUID): Hiker? =
         hikerRepository.findById(hikerId).map { hikerJpaConverter.toModel(it) }.orElse(null)
 

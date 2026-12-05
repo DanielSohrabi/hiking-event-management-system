@@ -1,0 +1,163 @@
+package seg3102.carhms.infrastructure.web.api
+
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.*
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.mail.MailSendException
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
+import seg3102.carhms.adapters.services.MailEmailService
+import seg3102.carhms.infrastructure.services.HikeEmailQueue
+import tools.jackson.databind.json.JsonMapper
+import java.time.LocalDate
+import java.util.UUID
+
+@SpringBootTest(properties = [
+    "spring.datasource.url=jdbc:h2:mem:hike_management;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+    "spring.datasource.username=sa", "spring.datasource.password=",
+    "app.mail.retry-delay-ms=600000", "app.hikes.close-scheduler-cron=-", "app.hikes.reminder-scheduler-cron=-",
+])
+@AutoConfigureMockMvc
+class HikeManagementTests {
+    @Autowired lateinit var mvc: MockMvc
+    @Autowired lateinit var db: JdbcTemplate
+    @Autowired lateinit var encoder: PasswordEncoder
+    @Autowired lateinit var mapper: JsonMapper
+    @Autowired lateinit var outbox: HikeEmailQueue
+    @Autowired lateinit var defaultEmail: seg3102.carhms.application.services.EmailService
+    @MockitoBean lateinit var smtp: MailEmailService
+    lateinit var organizer: UUID
+    lateinit var token: String
+    val trail = "00000000-0000-0000-0000-0000000000e1"
+    val day: LocalDate get() = LocalDate.now().plusDays(7)
+
+    @BeforeEach
+    fun setup() {
+        db.update("DELETE FROM email_outbox")
+        db.update("DELETE FROM hike_signups")
+        db.update("DELETE FROM hikes")
+        db.update("DELETE FROM hikers")
+        db.update("DELETE FROM users")
+        organizer = user("organizer@example.test", approved = true)
+        token = login("organizer@example.test")
+    }
+
+    @Test
+    fun `other use cases retain the existing email service`() {
+        assertSame(smtp, defaultEmail)
+        defaultEmail.sendEmail("hiker@example.test", "Sign-up confirmed")
+        verify(smtp).sendEmail("hiker@example.test", "Sign-up confirmed")
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+    }
+
+    @Test
+    fun `creates from cached trail and returns own persisted hikes`() {
+        val id = create()
+        mvc.perform(get("/api/manage/hikes").header("Authorization", "Bearer $token"))
+            .andExpect(status().isOk).andExpect(jsonPath("$.canCreate").value(true))
+            .andExpect(jsonPath("$.hikes[0].id").value(id)).andExpect(jsonPath("$.hikes[0].status").value("OPEN"))
+        assertEquals(organizer, db.queryForObject("SELECT creator_id FROM hikes WHERE id=?", UUID::class.java, UUID.fromString(id)))
+        assertEquals("EASY", db.queryForObject("SELECT difficulty FROM hikes WHERE id=?", String::class.java, UUID.fromString(id)))
+        assertEquals(45.414, db.queryForObject("SELECT meeting_latitude FROM hikes WHERE id=?", Double::class.java, UUID.fromString(id)))
+    }
+
+    @Test
+    fun `rejects anonymous unqualified and invalid requests without saving`() {
+        mvc.perform(post("/api/hikes").contentType(MediaType.APPLICATION_JSON).content(payload())).andExpect(status().isUnauthorized)
+        user("hiker@example.test")
+        mvc.perform(post("/api/hikes").header("Authorization", "Bearer ${login("hiker@example.test")}")
+            .contentType(MediaType.APPLICATION_JSON).content(payload())).andExpect(status().isForbidden)
+        mvc.perform(post("/api/hikes").header("Authorization", "Bearer $token")
+            .contentType(MediaType.APPLICATION_JSON).content(payload().replace("\"capacity\":12", "\"capacity\":0")))
+            .andExpect(status().isBadRequest)
+        db.update("UPDATE hikers SET cert_expiry_date=? WHERE user_account_id=?", LocalDate.now(), organizer)
+        mvc.perform(post("/api/hikes").header("Authorization", "Bearer $token")
+            .contentType(MediaType.APPLICATION_JSON).content(payload())).andExpect(status().isBadRequest)
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM hikes", Int::class.java))
+    }
+
+    @Test
+    fun `other organizer cannot see or cancel the hike`() {
+        val id = create()
+        user("other@example.test", approved = true)
+        val other = login("other@example.test")
+        mvc.perform(get("/api/manage/hikes").header("Authorization", "Bearer $other"))
+            .andExpect(jsonPath("$.hikes.length()").value(0))
+        cancel(id, other, 403)
+        assertEquals("OPEN", db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(id)))
+    }
+
+    @Test
+    fun `cancels both signup states once and retains failed email for retry`() {
+        val id = create()
+        db.update("DELETE FROM email_outbox")
+        listOf("CONFIRMED", "WAITLISTED").forEachIndexed { index, state ->
+            val account = user("participant$index@example.test")
+            val profile = db.queryForObject("SELECT id FROM hikers WHERE user_account_id=?", UUID::class.java, account)
+            db.update("INSERT INTO hike_signups (id,hike_id,hiker_id,joined_at,status) VALUES (?,?,?,CURRENT_TIMESTAMP,?)",
+                UUID.randomUUID(), UUID.fromString(id), profile, state)
+        }
+        doThrow(MailSendException("SMTP unavailable")).`when`(smtp).sendEmail(anyString(), anyString())
+        cancel(id, token, 200)
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM hike_signups WHERE status='CANCELLED'", Int::class.java))
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM email_outbox WHERE content LIKE '%Unsafe weather%'", Int::class.java))
+        assertEquals(3, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        outbox.deliverPending()
+        assertEquals(3, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        reset(smtp)
+        outbox.deliverPending()
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        cancel(id, token, 400)
+    }
+
+    @Test
+    fun `administrator cancels closed hike but cannot cancel one already started`() {
+        val id = create()
+        user("admin@example.test", admin = true)
+        val admin = login("admin@example.test")
+        db.update("UPDATE hikes SET status='CLOSED' WHERE id=?", UUID.fromString(id))
+        cancel(id, admin, 200)
+        val started = create()
+        db.update("UPDATE hikes SET start_date=? WHERE id=?", LocalDate.now().minusDays(1).atStartOfDay(), UUID.fromString(started))
+        cancel(started, admin, 400)
+    }
+
+    private fun payload() = """{"trailId":"$trail","title":"Club hike","description":"A club outing","startDate":"$day","startTime":"10:00","durationMinutes":120,"registrationDeadline":"${day.minusDays(1)}T10:00:00","capacity":12}"""
+    private fun create(): String {
+        val body = mvc.perform(post("/api/hikes").header("Authorization", "Bearer $token")
+            .contentType(MediaType.APPLICATION_JSON).content(payload())).andExpect(status().isCreated).andReturn().response.contentAsString
+        return mapper.readTree(body).path("id").asText()
+    }
+    private fun cancel(id: String, jwt: String, expected: Int) {
+        mvc.perform(post("/api/hikes/$id/cancel").header("Authorization", "Bearer $jwt")
+            .contentType(MediaType.APPLICATION_JSON).content("""{"reason":"Unsafe weather"}"""))
+            .andExpect(status().`is`(expected))
+    }
+    private fun login(email: String): String {
+        val response = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content("""{"email":"$email","password":"DemoPass123!"}""")).andExpect(status().isOk).andReturn().response.contentAsString
+        return mapper.readTree(response).path("token").asText()
+    }
+    private fun user(email: String, approved: Boolean = false, admin: Boolean = false): UUID {
+        val id = UUID.randomUUID()
+        db.update("INSERT INTO users (id,email,password_hash,role,enabled) VALUES (?,?,?,?,TRUE)", id, email,
+            encoder.encode("DemoPass123!"), if (admin) "ADMINISTRATOR" else "HIKER")
+        if (!admin) {
+            db.update("""INSERT INTO hikers (id,user_account_id,first_name,last_name,email,phone_number,date_of_birth,skill_level,membership_status,street,city,province,postal_code,emergency_contact_name,emergency_contact_phone)
+                VALUES (?,?, 'Demo','Hiker',?,'6135550100','2000-01-01','EXPERT','ACTIVE','1 Test St','Ottawa','ON','K1N 6N5','Contact','6135550101')""", UUID.randomUUID(), id, email)
+            if (approved) db.update("UPDATE hikers SET cert_id=?,cert_number='DEMO',cert_issue_date=?,cert_expiry_date=?,cert_organizer_level='EXPERT',organizer_level='EXPERT' WHERE user_account_id=?",
+                UUID.randomUUID(), LocalDate.now().minusDays(1), LocalDate.now().plusYears(1), id)
+        }
+        return id
+    }
+}
+

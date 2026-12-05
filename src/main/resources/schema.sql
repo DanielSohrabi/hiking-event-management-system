@@ -111,3 +111,9 @@ CREATE TABLE IF NOT EXISTS weather_forecasts (
 
 CREATE INDEX IF NOT EXISTS idx_hikes_start_date ON hikes (start_date);
 CREATE INDEX IF NOT EXISTS idx_signups_hike ON hike_signups (hike_id);
+
+CREATE TABLE IF NOT EXISTS email_outbox (
+    id uuid NOT NULL PRIMARY KEY,
+    recipient varchar(255) NOT NULL,
+    content text NOT NULL
+);
