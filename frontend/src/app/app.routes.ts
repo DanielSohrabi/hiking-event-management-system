@@ -21,6 +21,7 @@ export const routes: Routes = [
   {
     path: 'sign-out',
     loadComponent: () => import('./features/auth/auth-pages').then((pages) => pages.SignOutPage),
+    canActivate: [authGuard],
     title: 'Sign out | PathFinder',
   },
   {

@@ -19,4 +19,7 @@ class CurrentUser {
     fun email(): String = principal().username
 
     fun role(): ERole = principal().role
+
+    fun optionalId(): UUID? =
+        (SecurityContextHolder.getContext().authentication?.principal as? UserDetailsImpl)?.id
 }

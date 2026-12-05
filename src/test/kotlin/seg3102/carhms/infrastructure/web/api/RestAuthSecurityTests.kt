@@ -159,7 +159,23 @@ class RestAuthSecurityTests {
     @Test
     fun `public hikes route is permitted without auth`() {
         mvc.perform(get("/api/hikes"))
-            .andExpect(status().isMethodNotAllowed)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$").isArray)
+    }
+
+    @Test
+    fun `logout revokes the bearer token used for the request`() {
+        val token = loginAndExtractToken("hiker@example.com", "SecretPass123!")
+
+        mvc.perform(
+            post("/api/auth/logout")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isNoContent)
+
+        mvc.perform(
+            get("/api/auth/me")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isUnauthorized)
     }
 
     @Test

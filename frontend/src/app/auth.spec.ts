@@ -69,6 +69,21 @@ describe('authentication API and session', () => {
     expect(sessionStorage.getItem('pathfinder-auth')).toBeNull();
   });
 
+  it('calls the authenticated logout endpoint before the session is cleared', () => {
+    auth.setSession({
+      token: 'active-jwt',
+      userId: 'user-123',
+      email: 'hiker@example.com',
+      role: 'ROLE_HIKER',
+    });
+
+    api.logout().subscribe();
+    const request = httpTesting.expectOne('/api/auth/logout');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer active-jwt');
+    request.flush(null);
+  });
+
   it('sends registration fields using the backend request shape', () => {
     const requestBody: RegisterHikerRequest = {
       email: 'new-hiker@example.com',

@@ -54,3 +54,9 @@ Both endpoints require an administrator JWT. Manual close closes all future open
 ## Frontend
 
 The Docker Compose command above also builds and starts the Angular frontend. Open http://localhost:4200 to use the application.
+
+## Sign out and sign up for a hike
+
+The hike browser reads live data from `GET /api/hikes` and `GET /api/hikes/{hikeId}`. A signed-in hiker can confirm a spot or join a full hike's waitlist using `POST /api/hikes/{hikeId}/signups` with their bearer JWT. The response includes the sign-up status, updated hike status, and waitlist position when applicable. The API checks active membership, skill eligibility, hike status, and the registration deadline; signup notifications are sent through the existing event listener.
+
+Sign out uses authenticated `POST /api/auth/logout`. The server revokes the submitted JWT until its expiry, and the frontend clears the local session only after the logout request succeeds. Reusing a revoked token returns `401 Unauthorized`.

@@ -2,6 +2,7 @@ package seg3102.carhms.infrastructure.web.api
 
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.transaction.annotation.Transactional
@@ -14,6 +15,7 @@ import seg3102.carhms.application.dtos.queries.AddressCreateDto
 import seg3102.carhms.application.dtos.queries.HikerCreateDto
 import seg3102.carhms.application.dtos.queries.SkillLevel
 import seg3102.carhms.application.usecases.RegisterHiker
+import seg3102.carhms.application.usecases.SignOut
 import seg3102.carhms.infrastructure.security.UserDetailsImpl
 import seg3102.carhms.infrastructure.security.UserDetailsServiceImpl
 import seg3102.carhms.infrastructure.security.jwt.JwtService
@@ -70,6 +72,7 @@ class AuthApiController(
     private val userDetailsService: UserDetailsServiceImpl,
     private val currentUser: CurrentUser,
     private val hikeAccess: seg3102.carhms.application.services.HikeAccessService,
+    private val signOut: SignOut,
 ) {
 
     @PostMapping("/login")
@@ -125,6 +128,19 @@ class AuthApiController(
                 organizer = hikeAccess.organizerQualification(principal.id) != null,
             ),
         )
+    }
+
+    @PostMapping("/logout")
+    fun logout(request: HttpServletRequest): ResponseEntity<Unit> {
+        val token = request.getHeader("Authorization")
+            ?.takeIf { it.startsWith("Bearer ") }
+            ?.substringAfter("Bearer ")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: throw ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication required")
+
+        signOut.signOut(token, jwtService.extractExpiration(token))
+        return ResponseEntity.noContent().build()
     }
 
     private fun buildAuthResponse(userDetails: UserDetailsImpl): AuthResponse =
