@@ -19,7 +19,8 @@ class HikeDomainEventListener(
     private val hikeFacade: HikeFacade,
     private val profileFacade: ProfileFacade,
     private val emailService: EmailService,
-    private val notificationFacade: NotificationFacade
+    private val notificationFacade: NotificationFacade,
+    private val hikeEmails: HikeEmailQueue? = null
 ) {
 
     @EventListener
@@ -74,28 +75,17 @@ class HikeDomainEventListener(
                 val hike = requireNotNull(hikeFacade.getHike(event.hikeId)) {
                     "Hike ${event.hikeId} was not found for its created event"
                 }
-                emailService.sendEmail(
+                sendHikeEmail(
                     emailFor(hike.creatorId),
                     "Hike created\nYour hike '${hike.title}' has been created."
                 )
             }
-            "SignUpCancelled" -> {
-                val hikerId = requireNotNull(event.hikerId) {
-                    "Cancelled sign-up event is missing its hiker ID"
-                }
-                val hike = requireNotNull(hikeFacade.getHike(event.hikeId)) {
-                    "Hike ${event.hikeId} was not found for its cancellation event"
-                }
-                emailService.sendEmail(
-                    emailFor(hikerId),
-                    "Sign-up cancelled\nYour sign-up for '${hike.title}' was cancelled because the hike was cancelled."
-                )
-            }
+            // CancelHike sends each participant one notice including the cancellation reason.
             "HikeCancelled" -> {
                 val hike = requireNotNull(hikeFacade.getHike(event.hikeId)) {
                     "Hike ${event.hikeId} was not found for its cancellation event"
                 }
-                emailService.sendEmail(
+                sendHikeEmail(
                     emailFor(hike.creatorId),
                     "Hike cancelled\nYour hike '${hike.title}' has been cancelled."
                 )
@@ -124,6 +114,12 @@ class HikeDomainEventListener(
             emailFor(event.hikerId),
             hike.id
         )
+    }
+
+    private fun sendHikeEmail(email: String, content: String) {
+        val queue = hikeEmails
+        if (queue != null) queue.enqueue(email, content)
+        else emailService.sendEmail(email, content)
     }
 
     private fun emailFor(hikerId: java.util.UUID): String =

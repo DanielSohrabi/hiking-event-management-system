@@ -36,12 +36,14 @@ export interface AuthResponse {
   userId: string;
   email: string;
   role: string;
+  organizer?: boolean;
 }
 
 export interface CurrentUserResponse {
   userId: string;
   email: string;
   role: string;
+  organizer?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

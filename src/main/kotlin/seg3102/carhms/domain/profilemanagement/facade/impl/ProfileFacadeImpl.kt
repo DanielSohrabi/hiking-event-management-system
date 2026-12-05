@@ -53,7 +53,7 @@ class ProfileFacadeImpl(
     }
 
     override fun getHikerEmailAddress(hikerId: UUID): String? {
-        return hikerRepository.find(hikerId)?.email
+        return (hikerRepository.find(hikerId) ?: hikerRepository.findByUserAccountId(hikerId))?.email
     }
 
     override fun getMembershipStatus(hikerId: UUID): String? {

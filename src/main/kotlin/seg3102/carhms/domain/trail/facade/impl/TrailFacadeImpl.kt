@@ -9,5 +9,7 @@ class TrailFacadeImpl(
     private val trailRepository: TrailRepository
 ) : TrailFacade {
 
+    override fun getAllTrails(): List<Trail> = trailRepository.findAll()
+
     override fun getTrail(trailId: UUID): Trail? = trailRepository.find(trailId)
 }
