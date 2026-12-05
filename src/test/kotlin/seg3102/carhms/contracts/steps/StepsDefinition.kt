@@ -923,15 +923,20 @@ class StepsDefinition {
     @When("the application command updatePersonalInformation is invoked")
     fun invokeUpdatePersonalInformation() {
         updatedHikerInfo = HikerInfoDto(
-            email,
-            "UpdatedFirst",
-            "UpdatedLast",
-            phoneNumber,
-            homeAddress,
-            dateOfBirth,
-            emergencyContactName,
-            emergencyContactPhone,
-            SkillLevel.INTERMEDIATE
+            emailAddress = "updated.hiker@example.com",
+            firstName = "UpdatedFirst",
+            lastName = "UpdatedLast",
+            phoneNum = "613-555-0199",
+            homeAddress = AddressCreateDto(
+                street = "456 Trail Way",
+                city = "Gatineau",
+                province = "QC",
+                postalCode = "J8X 1A2"
+            ),
+            dateOfBirth = LocalDate.of(1992, 5, 15),
+            emergencyContactName = "Updated Contact",
+            emergencyContactNum = "613-555-0188",
+            skillLevel = SkillLevel.INTERMEDIATE
         )
         assertTrue(updateHiker.updateHiker(currentHikerId, updatedHikerInfo))
     }
@@ -939,8 +944,17 @@ class StepsDefinition {
     @Then("the hiker's data is updated from the hiker information")
     fun hikerDataUpdated() {
         val hiker = assertNotNull(hikerRepository.find(currentHikerId))
+        assertEquals(updatedHikerInfo.emailAddress, hiker.email)
         assertEquals(updatedHikerInfo.firstName, hiker.firstName)
         assertEquals(updatedHikerInfo.lastName, hiker.lastName)
+        assertEquals(updatedHikerInfo.phoneNum, hiker.phoneNumber)
+        assertEquals(updatedHikerInfo.homeAddress.street, hiker.homeAddress.street)
+        assertEquals(updatedHikerInfo.homeAddress.city, hiker.homeAddress.city)
+        assertEquals(updatedHikerInfo.homeAddress.province, hiker.homeAddress.province)
+        assertEquals(updatedHikerInfo.homeAddress.postalCode, hiker.homeAddress.postalCode)
+        assertEquals(updatedHikerInfo.dateOfBirth, hiker.dateOfBirth)
+        assertEquals(updatedHikerInfo.emergencyContactName, hiker.emergencyContact.name)
+        assertEquals(updatedHikerInfo.emergencyContactNum, hiker.emergencyContact.phoneNumber)
         assertEquals(updatedHikerInfo.skillLevel, hiker.skillLevel)
     }
 }
