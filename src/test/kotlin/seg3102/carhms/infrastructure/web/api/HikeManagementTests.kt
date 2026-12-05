@@ -72,6 +72,69 @@ class HikeManagementTests {
     }
 
     @Test
+    fun `manual hike triggers require an administrator and close future hikes immediately`() {
+        val hikeId = create()
+
+        mvc.perform(post("/api/admin/triggers/close-hikes"))
+            .andExpect(status().isUnauthorized)
+        mvc.perform(post("/api/admin/triggers/close-hikes").header("Authorization", "Bearer $token"))
+            .andExpect(status().isForbidden)
+
+        user("admin@example.test", admin = true)
+        val adminToken = login("admin@example.test")
+        mvc.perform(post("/api/admin/triggers/close-hikes").header("Authorization", "Bearer $adminToken"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(1))
+            .andExpect(jsonPath("$.succeeded").value(1))
+            .andExpect(jsonPath("$.failedHikeIds.length()").value(0))
+
+        assertEquals(
+            "CLOSED",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
+        )
+        mvc.perform(post("/api/admin/triggers/send-reminders").header("Authorization", "Bearer $adminToken"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(0))
+            .andExpect(jsonPath("$.succeeded").value(0))
+    }
+
+    @Test
+    fun `administrator can close one hike without closing other listed hikes`() {
+        val targetId = create()
+        val otherId = create()
+        user("admin@example.test", admin = true)
+        val adminToken = login("admin@example.test")
+
+        mvc.perform(
+            post("/api/admin/triggers/close-hikes/$targetId")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isForbidden)
+
+        mvc.perform(
+            post("/api/admin/triggers/close-hikes/$targetId")
+                .header("Authorization", "Bearer $adminToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(1))
+            .andExpect(jsonPath("$.succeeded").value(1))
+
+        assertEquals(
+            "CLOSED",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(targetId)),
+        )
+        assertEquals(
+            "OPEN",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(otherId)),
+        )
+        mvc.perform(
+            post("/api/admin/triggers/send-reminders/$otherId")
+                .header("Authorization", "Bearer $adminToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(0))
+    }
+
+    @Test
     fun `signed-in hiker can confirm a spot and the next hiker joins the waitlist`() {
         val hikeId = create()
         db.update("UPDATE hikes SET capacity=1 WHERE id=?", UUID.fromString(hikeId))

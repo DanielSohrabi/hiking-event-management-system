@@ -91,6 +91,18 @@ WHERE NOT EXISTS (
        OR email = 'demo.organizer@example.test'
 );
 
+-- Local demo administrator; do not use this seeded credential outside development.
+INSERT INTO users (id, email, password_hash, role, enabled)
+SELECT CAST('20000000-0000-0000-0000-000000000004' AS uuid),
+       'demo.admin@example.test',
+       '$2a$10$ivccum13dUbObddnMEb0dOa836SDw0TGm8GuAK2c/6QE.8Wfrm5ee',
+       'ADMINISTRATOR', TRUE
+WHERE NOT EXISTS (
+    SELECT 1 FROM users
+    WHERE id = CAST('20000000-0000-0000-0000-000000000004' AS uuid)
+       OR email = 'demo.admin@example.test'
+);
+
 INSERT INTO hikers (
     id, user_account_id, first_name, last_name, email, phone_number, date_of_birth,
     skill_level, membership_status, street, city, province, postal_code,
