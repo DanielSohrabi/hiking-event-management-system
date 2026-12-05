@@ -41,7 +41,7 @@ class ApiExceptionHandler {
 
     @ExceptionHandler(DateTimeParseException::class)
     fun handleDateParse(e: DateTimeParseException): ResponseEntity<ApiError> =
-        validation(listOf(FieldError("dateOfBirth", "Expected an ISO date like 1998-05-14")))
+        validation(listOf(FieldError("date", "Expected an ISO date like 2026-05-14")))
 
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgument(e: IllegalArgumentException): ResponseEntity<ApiError> =

@@ -4,10 +4,14 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.DomainEventEmitter
+import seg3102.carhms.application.usecases.CancelSignUp
 import seg3102.carhms.application.usecases.RegisterHiker
 import seg3102.carhms.application.usecases.SignUpForHike
+import seg3102.carhms.application.usecases.UpdateHiker
+import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
 import seg3102.carhms.application.usecases.impl.SignUpForHikeImpl
+import seg3102.carhms.application.usecases.impl.UpdateHikerImpl
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.domain.notificationsystem.facade.impl.NotificationFacadeImpl
@@ -62,6 +66,17 @@ class BeanConfiguration {
         hikeFacade: HikeFacade,
         profileFacade: ProfileFacade
     ): SignUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade)
+
+    @Bean
+    fun cancelSignUp(
+        hikeFacade: HikeFacade
+    ): CancelSignUp = CancelSignUpImpl(hikeFacade)
+
+    @Bean
+    fun updateHiker(
+        profileFacade: ProfileFacade,
+        userAccountFacade: UserAccountFacade,
+    ): UpdateHiker = UpdateHikerImpl(profileFacade, userAccountFacade)
 
     @Bean
     fun notificationFacade(
