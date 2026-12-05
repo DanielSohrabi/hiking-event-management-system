@@ -2,16 +2,21 @@ package seg3102.carhms.infrastructure.configuration
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.DomainEventEmitter
+import seg3102.carhms.application.services.EmailService
+import seg3102.carhms.application.services.TokenRevocationService
 import seg3102.carhms.application.usecases.CancelSignUp
 import seg3102.carhms.application.usecases.RegisterHiker
+import seg3102.carhms.application.usecases.SignOut
 import seg3102.carhms.application.usecases.SignUpForHike
 import seg3102.carhms.application.usecases.UpdateHiker
+import seg3102.carhms.application.usecases.ViewHiker
 import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
+import seg3102.carhms.application.usecases.impl.SignOutImpl
 import seg3102.carhms.application.usecases.impl.SignUpForHikeImpl
 import seg3102.carhms.application.usecases.impl.UpdateHikerImpl
+import seg3102.carhms.application.usecases.impl.ViewHikerImpl
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.domain.notificationsystem.facade.impl.NotificationFacadeImpl
@@ -26,6 +31,7 @@ import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImp
 import seg3102.carhms.domain.userauthentication.factories.UserAccountFactory
 import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
 import seg3102.carhms.domain.userauthentication.repositories.UserAccountRepository
+import java.time.Clock
 
 @Configuration
 class BeanConfiguration {
@@ -64,8 +70,13 @@ class BeanConfiguration {
     @Bean
     fun signUpForHike(
         hikeFacade: HikeFacade,
-        profileFacade: ProfileFacade
-    ): SignUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade)
+        profileFacade: ProfileFacade,
+        clock: Clock,
+    ): SignUpForHike = SignUpForHikeImpl(hikeFacade, profileFacade, clock)
+
+    @Bean
+    fun signOut(tokenRevocationService: TokenRevocationService): SignOut =
+        SignOutImpl(tokenRevocationService)
 
     @Bean
     fun cancelSignUp(
@@ -77,6 +88,11 @@ class BeanConfiguration {
         profileFacade: ProfileFacade,
         userAccountFacade: UserAccountFacade,
     ): UpdateHiker = UpdateHikerImpl(profileFacade, userAccountFacade)
+
+    @Bean
+    fun viewHiker(
+        profileFacade: ProfileFacade,
+    ): ViewHiker = ViewHikerImpl(profileFacade)
 
     @Bean
     fun notificationFacade(

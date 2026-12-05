@@ -19,15 +19,15 @@ class SendHikeReminderImpl(
 
     override fun sendHikeReminder(hikeId: UUID): Boolean {
         val hike = hikeFacade.getHike(hikeId) ?: return false
+        val confirmedSignUps = hike.confirmedSignUps()
+        if (confirmedSignUps.isEmpty()) return false
+
         val trail = trailFacade.getTrail(hike.trailId) ?: return false
         val forecast = weatherFacade.getForecast(
             hike.trailId,
             hike.schedule,
             hike.meetingPoint
         )
-
-        val confirmedSignUps = hike.confirmedSignUps()
-        if (confirmedSignUps.isEmpty()) return false
 
         for (signUp in confirmedSignUps) {
             val email = profileFacade.getHikerEmailAddress(signUp.hikerId) ?: return false

@@ -62,4 +62,8 @@ export class AuthApiService {
   me(): Observable<CurrentUserResponse> {
     return this.http.get<CurrentUserResponse>(`${this.endpoint}/me`);
   }
+
+  logout(): Observable<void> {
+    return this.http.post<void>(`${this.endpoint}/logout`, {});
+  }
 }

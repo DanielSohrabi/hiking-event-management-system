@@ -5,7 +5,10 @@ import org.springframework.http.ResponseEntity
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.*
 import seg3102.carhms.application.dtos.queries.HikeCreateDto
+import seg3102.carhms.application.dtos.queries.SignUpHikeDto
+import seg3102.carhms.application.dtos.queries.SignUpHikeResultDto
 import seg3102.carhms.application.usecases.*
+import seg3102.carhms.infrastructure.security.credentials.ERole
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -20,7 +23,8 @@ data class CancelHikeRequest(val reason: String)
 @RestController
 class HikeManagementController(private val create: CreateHike, private val cancel: CancelHike,
                                private val cancelSignUp: CancelSignUp,
-                               private val manage: ManageHikes, private val currentUser: CurrentUser) {
+                               private val manage: ManageHikes, private val currentUser: CurrentUser,
+                               private val signUpForHike: SignUpForHike) {
     @GetMapping("/api/manage/hikes")
     @Transactional(readOnly = true)
     fun overview() = manage.overview(currentUser.id())
@@ -35,6 +39,18 @@ class HikeManagementController(private val create: CreateHike, private val cance
         ResponseEntity.status(HttpStatus.CREATED).body(mapOf("id" to create.createHike(currentUser.id(),
             HikeCreateDto(request.title.trim(), request.description.trim(), request.trailId, request.startDate,
                 request.startTime, Duration.ofMinutes(request.durationMinutes), request.registrationDeadline, request.capacity))))
+
+    @PostMapping("/api/hikes/{hikeId}/signups")
+    @Transactional
+    fun signUp(@PathVariable hikeId: UUID): ResponseEntity<SignUpHikeResultDto> {
+        if (currentUser.role() != ERole.ROLE_HIKER) {
+            throw ApiException(HttpStatus.FORBIDDEN, "HIKER_REQUIRED", "Only signed-in hikers can sign up")
+        }
+        val result = signUpForHike.signUpForHike(
+            SignUpHikeDto(hikeId.toString(), currentUser.id().toString()),
+        )
+        return ResponseEntity.status(HttpStatus.CREATED).body(result)
+    }
 
     @PostMapping("/api/hikes/{id}/cancel")
     @Transactional

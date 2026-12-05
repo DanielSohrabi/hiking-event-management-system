@@ -117,3 +117,8 @@ CREATE TABLE IF NOT EXISTS email_outbox (
     recipient varchar(255) NOT NULL,
     content text NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+    token_fingerprint varchar(64) NOT NULL PRIMARY KEY,
+    expires_at timestamp NOT NULL
+);

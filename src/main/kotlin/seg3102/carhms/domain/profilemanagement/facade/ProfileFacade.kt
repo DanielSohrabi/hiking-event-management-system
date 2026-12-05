@@ -12,6 +12,8 @@ import java.util.UUID
 interface ProfileFacade {
     fun getUser(hikerId: UUID): Hiker?
     fun getHikerByUserAccountId(accountId: UUID): Hiker?
+    fun getUserByAccountId(userAccountId: UUID): Hiker?
+    fun getAllHikers(): List<Hiker>
     fun updateHiker(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean
     fun recordLeaderCertification(hikerId: UUID, certificationInfo: CertificationInfoDto)
     fun updateMembershipStatus(hikerId: UUID, statusInfo: StatusInfoDto)

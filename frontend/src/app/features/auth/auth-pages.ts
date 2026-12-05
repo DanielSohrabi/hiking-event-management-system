@@ -15,7 +15,7 @@ import { finalize, TimeoutError, timeout } from 'rxjs';
 import { AuthApiService, RegisterHikerRequest, SkillLevel } from '../../api/auth-api.service';
 import { AuthService } from '../../auth';
 
-const CANADIAN_PROVINCES = [
+export const CANADIAN_PROVINCES = [
   'Alberta',
   'British Columbia',
   'Manitoba',
@@ -564,8 +564,15 @@ export class RegisterPage {
           <mat-card-title>Sign out</mat-card-title>
         </mat-card-header>
         <mat-card-content>
-          <p>You have been signed out.</p>
-          <a mat-flat-button color="primary" routerLink="/sign-in">Sign in again</a>
+          @if (signingOut()) {
+            <p aria-live="polite">Signing you out securely…</p>
+          } @else if (signedOut()) {
+            <p aria-live="polite">You have been signed out.</p>
+            <a mat-flat-button color="primary" routerLink="/hikes">Browse hikes</a>
+          } @else {
+            <p class="form-error" role="alert">{{ errorMessage() }}</p>
+            <button mat-flat-button color="primary" type="button" (click)="signOut()">Try again</button>
+          }
         </mat-card-content>
       </mat-card>
     </section>
@@ -575,14 +582,55 @@ export class RegisterPage {
     .auth-card { width: min(100%, 32rem); padding: 1.25rem; }
     mat-card-title { color: #173a2c; font-size: 1.7rem; }
     mat-card-content { padding-top: 1.25rem; }
+    .form-error { padding: 0.75rem 1rem; border-radius: 0.5rem; background: #fff0ef; color: #9d2922; }
   `,
 })
 export class SignOutPage {
+  private readonly api = inject(AuthApiService);
+  private readonly auth = inject(AuthService);
+  protected readonly signingOut = signal(false);
+  protected readonly signedOut = signal(false);
+  protected readonly errorMessage = signal('');
+
   constructor() {
-    inject(AuthService).clear();
+    this.signOut();
+  }
+
+  protected signOut(): void {
+    if (this.signingOut()) return;
+    this.signingOut.set(true);
+    this.errorMessage.set('');
+    this.api.logout().subscribe({
+      next: () => {
+        this.auth.clear();
+        this.signedOut.set(true);
+        this.signingOut.set(false);
+      },
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.auth.clear();
+          this.signedOut.set(true);
+        } else {
+          this.errorMessage.set(signOutErrorMessage(error));
+        }
+        this.signingOut.set(false);
+      },
+    });
   }
 }
 
+function signOutErrorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const body: unknown = error.error;
+    if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string') {
+      return body.message;
+    }
+    return error.status === 0
+      ? 'Could not reach the server. Your session is still active; try again to sign out.'
+      : 'The server could not complete sign out. Try again.';
+  }
+  return 'The server could not complete sign out. Try again.';
+}
 function authErrorMessage(error: unknown): string {
   if (error instanceof TimeoutError) {
     return 'The server did not respond within 30 seconds. Check whether your account was created before trying again.';

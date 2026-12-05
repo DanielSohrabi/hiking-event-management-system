@@ -42,10 +42,21 @@ class HikeTriggerService(
         return runFor(eligibleHikes.map { it.id }, closeHike::closeHike)
     }
 
+    fun closeHikeNow(hikeId: UUID): HikeTriggerResult {
+        val now = LocalDateTime.now(clock)
+        val hike = hikeFacade.getHike(hikeId)
+        val isEligible = hike != null &&
+            hike.status in setOf(HikeStatus.OPEN, HikeStatus.FULL) &&
+            hike.schedule.startDate.isAfter(now)
+        return runFor(if (isEligible) listOf(hikeId) else emptyList(), closeHike::closeHike)
+    }
+
     fun sendNextDayReminders(): HikeTriggerResult {
         val tomorrow = LocalDate.now(clock).plusDays(1)
         val eligibleHikes = hikeFacade.getAllHikes().filter {
-            it.status != HikeStatus.CANCELLED && it.schedule.startDate.toLocalDate() == tomorrow
+            it.status != HikeStatus.CANCELLED &&
+                it.schedule.startDate.toLocalDate() == tomorrow &&
+                it.confirmedSignUps().isNotEmpty()
         }
         return runFor(eligibleHikes.map { it.id }, sendHikeReminder::sendHikeReminder)
     }
@@ -53,9 +64,21 @@ class HikeTriggerService(
     fun sendRemindersNow(): HikeTriggerResult {
         val now = LocalDateTime.now(clock)
         val eligibleHikes = hikeFacade.getAllHikes().filter {
-            it.status != HikeStatus.CANCELLED && it.schedule.startDate.isAfter(now)
+            it.status != HikeStatus.CANCELLED &&
+                it.schedule.startDate.isAfter(now) &&
+                it.confirmedSignUps().isNotEmpty()
         }
         return runFor(eligibleHikes.map { it.id }, sendHikeReminder::sendHikeReminder)
+    }
+
+    fun sendReminderNow(hikeId: UUID): HikeTriggerResult {
+        val now = LocalDateTime.now(clock)
+        val hike = hikeFacade.getHike(hikeId)
+        val isEligible = hike != null &&
+            hike.status != HikeStatus.CANCELLED &&
+            hike.schedule.startDate.isAfter(now) &&
+            hike.confirmedSignUps().isNotEmpty()
+        return runFor(if (isEligible) listOf(hikeId) else emptyList(), sendHikeReminder::sendHikeReminder)
     }
 
     private fun runFor(hikeIds: List<UUID>, action: (UUID) -> Boolean): HikeTriggerResult {

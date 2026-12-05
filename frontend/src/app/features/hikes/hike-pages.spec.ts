@@ -136,7 +136,35 @@ describe('BrowseHikesPage', () => {
       SignUpConfirmDialog,
       expect.objectContaining({ data: expect.objectContaining({ waitlist: true }) }),
     );
-    expect(snackBar.open).toHaveBeenCalled();
+
+    const signUp = http.expectOne('/api/hikes/hike-1/signups');
+    expect(signUp.request.method).toBe('POST');
+    signUp.flush({
+      signUpId: 'signup-1',
+      signUpStatus: 'WAITLISTED',
+      hikeStatus: 'FULL',
+      waitlistPosition: 1,
+    });
+    expect(snackBar.open).toHaveBeenCalledWith(
+      'You are on the waitlist at position 1.',
+      'Dismiss',
+      { duration: 5000 },
+    );
+
+    http.expectOne('/api/hikes').flush([
+      hike({
+        status: 'FULL',
+        isParticipating: true,
+        userSignUpStatus: 'WAITLISTED',
+        userWaitlistPosition: 1,
+      }),
+    ]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Waitlist position 1');
+    expect(
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+        .some((candidate) => candidate.textContent?.includes('Join waitlist')),
+    ).toBe(false);
     dialog.open.mockRestore();
     snackBar.open.mockRestore();
   });

@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { HikeApiService } from '../../api/hike-api.service';
 import { HikeDifficulty, HikeResult, HikesApi } from '../../api/hikes-api.service';
 import { AuthService } from '../../auth';
 import { CancelHikeDialog } from './manage-hikes-page';
@@ -197,7 +198,13 @@ export class SignUpConfirmDialog {
                       <button mat-flat-button color="primary" type="button" [disabled]="!bookable(hike)" (click)="openSignUp(hike, true)">Join waitlist</button>
                     }
                     @case ('signed-up') {
-                      <button mat-stroked-button type="button" disabled>Already signed up</button>
+                      <button mat-stroked-button type="button" disabled>
+                        {{
+                          hike.userSignUpStatus === 'WAITLISTED'
+                            ? 'Waitlist position ' + (hike.userWaitlistPosition ?? 'unavailable')
+                            : 'Already signed up'
+                        }}
+                      </button>
                     }
                     @case ('cancel') {
                       <button mat-stroked-button type="button" [disabled]="!cancellable(hike)" (click)="cancelHike(hike)">Cancel hike</button>
@@ -248,6 +255,7 @@ export class SignUpConfirmDialog {
 })
 export class BrowseHikesPage implements OnDestroy {
   private readonly api = inject(HikesApi);
+  private readonly signUpApi = inject(HikeApiService);
   private readonly auth = inject(AuthService);
   private readonly dialogs = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
@@ -327,13 +335,28 @@ export class BrowseHikesPage implements OnDestroy {
       });
   }
 
-  /** The sign-up use case has no endpoint yet. Replace the body of this method when it exists, then call load(). */
-  private submitSignUp(_hike: HikeResult, waitlist: boolean): void {
-    this.snackBar.open(
-      `${waitlist ? 'Joining the waitlist' : 'Sign-up'} is not connected yet. No changes were submitted.`,
-      'Dismiss',
-      { duration: 5000 },
-    );
+  private submitSignUp(hike: HikeResult, waitlist: boolean): void {
+    this.signUpApi.signUp(hike.id).subscribe({
+      next: (result) => {
+        const message =
+          result.signUpStatus === 'WAITLISTED'
+            ? `You are on the waitlist at position ${result.waitlistPosition}.`
+            : 'You are confirmed for this hike.';
+        this.snackBar.open(message, 'Dismiss', { duration: 5000 });
+        this.load();
+      },
+      error: (error: unknown) => {
+        const body: unknown = error instanceof HttpErrorResponse ? error.error : null;
+        const message =
+          typeof body === 'object' &&
+          body !== null &&
+          'message' in body &&
+          typeof body.message === 'string'
+            ? body.message
+            : 'Could not complete sign-up. Please try again.';
+        this.snackBar.open(message, 'Dismiss', { duration: 5000 });
+      },
+    });
   }
 
   protected cancelHike(hike: HikeResult): void {

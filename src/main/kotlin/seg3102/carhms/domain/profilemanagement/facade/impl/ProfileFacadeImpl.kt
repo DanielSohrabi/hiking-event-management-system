@@ -32,6 +32,12 @@ class ProfileFacadeImpl(
         return hikerRepository.findByUserAccountId(accountId)
     }
 
+    override fun getUserByAccountId(userAccountId: UUID): Hiker? =
+        hikerRepository.findByUserAccountId(userAccountId)
+
+    override fun getAllHikers(): List<Hiker> =
+        hikerRepository.findAll()
+
     override fun updateHiker(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean {
         val hiker = hikerRepository.find(hikerId) ?: return false
         hiker.updateHikerInfo(hikerInfo)
@@ -57,7 +63,7 @@ class ProfileFacadeImpl(
     }
 
     override fun getHikerEmailAddress(hikerId: UUID): String? {
-        return (hikerRepository.find(hikerId) ?: hikerRepository.findByUserAccountId(hikerId))?.email
+        return findHiker(hikerId)?.email
     }
 
     override fun getMembershipStatus(hikerId: UUID): String? {
@@ -65,13 +71,16 @@ class ProfileFacadeImpl(
     }
 
     override fun getHikerSkillLevel(hikerId: UUID): SkillLevel? {
-        return hikerRepository.find(hikerId)?.skillLevel
+        return findHiker(hikerId)?.skillLevel
     }
 
     override fun validateHiker(hikerId: UUID): Pair<MembershipStatus, SkillLevel>? {
         val hiker = hikerRepository.find(hikerId) ?: return null
         return hiker.membershipStatus to hiker.skillLevel
     }
+
+    private fun findHiker(id: UUID): Hiker? =
+        hikerRepository.find(id) ?: hikerRepository.findByUserAccountId(id)
 
     override fun registerHiker(hikerInfo: HikerCreateDto, accountId: UUID): UUID? {
         val hiker = hikerFactory.createHiker(hikerInfo, accountId)

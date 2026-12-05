@@ -6,6 +6,8 @@ import seg3102.carhms.application.usecases.CloseHike
 import seg3102.carhms.application.usecases.SendHikeReminder
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
+import seg3102.carhms.domain.hikemanagement.entities.SignUp
+import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.valueobjects.HikeSchedule
 import seg3102.carhms.domain.hikemanagement.valueobjects.MeetingPoint
@@ -48,11 +50,12 @@ class HikeTriggerServiceTest {
     @Test
     fun `sends reminders only for hikes starting tomorrow`() {
         val tomorrow = LocalDateTime.now(clock).plusDays(1)
-        val due = hike(startDate = tomorrow)
-        val closed = hike(startDate = tomorrow, status = HikeStatus.CLOSED)
-        val cancelled = hike(startDate = tomorrow, status = HikeStatus.CANCELLED)
-        val later = hike(startDate = tomorrow.plusDays(1))
-        val facade = facadeWith(listOf(due, closed, cancelled, later))
+        val due = hike(startDate = tomorrow, hasConfirmedSignUp = true)
+        val closed = hike(startDate = tomorrow, status = HikeStatus.CLOSED, hasConfirmedSignUp = true)
+        val cancelled = hike(startDate = tomorrow, status = HikeStatus.CANCELLED, hasConfirmedSignUp = true)
+        val later = hike(startDate = tomorrow.plusDays(1), hasConfirmedSignUp = true)
+        val noParticipants = hike(startDate = tomorrow)
+        val facade = facadeWith(listOf(due, closed, cancelled, later, noParticipants))
         val remindedIds = mutableListOf<UUID>()
         val sendReminder = object : SendHikeReminder {
             override fun sendHikeReminder(hikeId: UUID): Boolean {
@@ -71,9 +74,14 @@ class HikeTriggerServiceTest {
     @Test
     fun `manual triggers include future hikes without waiting for their deadlines`() {
         val now = LocalDateTime.now(clock)
-        val future = hike(startDate = now.plusDays(5), registrationDeadline = now.plusDays(2))
+        val future = hike(
+            startDate = now.plusDays(5),
+            registrationDeadline = now.plusDays(2),
+            hasConfirmedSignUp = true
+        )
+        val noParticipants = hike(startDate = now.plusDays(3))
         val past = hike(startDate = now.minusDays(1), registrationDeadline = now.minusDays(2))
-        val facade = facadeWith(listOf(future, past))
+        val facade = facadeWith(listOf(future, noParticipants, past))
         val closedIds = mutableListOf<UUID>()
         val remindedIds = mutableListOf<UUID>()
         val closeHike = object : CloseHike {
@@ -90,14 +98,66 @@ class HikeTriggerServiceTest {
         }
         val service = HikeTriggerService(facade, closeHike, sendReminder, clock)
 
-        assertEquals(1, service.closeHikesNow().succeeded)
+        assertEquals(2, service.closeHikesNow().succeeded)
         assertEquals(1, service.sendRemindersNow().succeeded)
-        assertEquals(listOf(future.id), closedIds)
+        assertEquals(listOf(future.id, noParticipants.id), closedIds)
         assertEquals(listOf(future.id), remindedIds)
+    }
+
+    @Test
+    fun `does not select next-day hikes without confirmed participants`() {
+        val noParticipants = hike(startDate = LocalDateTime.now(clock).plusDays(1))
+        val service = HikeTriggerService(
+            facadeWith(listOf(noParticipants)),
+            closeStub(),
+            reminderStub(),
+            clock
+        )
+
+        val result = service.sendNextDayReminders()
+
+        assertEquals(0, result.selected)
+        assertEquals(0, result.succeeded)
+    }
+
+    @Test
+    fun `individual triggers run only for the requested eligible hike`() {
+        val closeTarget = hike(startDate = LocalDateTime.now(clock).plusDays(2))
+        val reminderTarget = hike(
+            startDate = LocalDateTime.now(clock).plusDays(3),
+            hasConfirmedSignUp = true
+        )
+        val closedIds = mutableListOf<UUID>()
+        val remindedIds = mutableListOf<UUID>()
+        val closeHike = object : CloseHike {
+            override fun closeHike(hikeId: UUID): Boolean {
+                closedIds.add(hikeId)
+                return true
+            }
+        }
+        val sendReminder = object : SendHikeReminder {
+            override fun sendHikeReminder(hikeId: UUID): Boolean {
+                remindedIds.add(hikeId)
+                return true
+            }
+        }
+        val service = HikeTriggerService(
+            facadeWith(listOf(closeTarget, reminderTarget)),
+            closeHike,
+            sendReminder,
+            clock
+        )
+
+        assertEquals(1, service.closeHikeNow(closeTarget.id).succeeded)
+        assertEquals(1, service.sendReminderNow(reminderTarget.id).succeeded)
+        assertEquals(0, service.sendReminderNow(closeTarget.id).selected)
+        assertEquals(listOf(closeTarget.id), closedIds)
+        assertEquals(listOf(reminderTarget.id), remindedIds)
     }
 
     private fun facadeWith(hikes: List<Hike>): HikeFacade = object : HikeFacade by unsupportedHikeFacade() {
         override fun getAllHikes(): List<Hike> = hikes
+        override fun getHike(hikeId: UUID): Hike? = hikes.find { it.id == hikeId }
     }
 
     private fun unsupportedHikeFacade(): HikeFacade =
@@ -106,7 +166,8 @@ class HikeTriggerServiceTest {
     private fun hike(
         startDate: LocalDateTime = LocalDateTime.now(clock).plusDays(1),
         registrationDeadline: LocalDateTime = LocalDateTime.now(clock).minusDays(1),
-        status: HikeStatus = HikeStatus.OPEN
+        status: HikeStatus = HikeStatus.OPEN,
+        hasConfirmedSignUp: Boolean = false
     ) = Hike(
         id = UUID.randomUUID(),
         creatorId = UUID.randomUUID(),
@@ -117,7 +178,10 @@ class HikeTriggerServiceTest {
         difficulty = "EASY",
         schedule = HikeSchedule(startDate, Duration.ofHours(2), registrationDeadline),
         meetingPoint = MeetingPoint(45.4, -75.5),
-        status = status
+        status = status,
+        signUps = if (hasConfirmedSignUp) mutableListOf(
+            SignUp(UUID.randomUUID(), UUID.randomUUID(), LocalDateTime.now(clock), SignUpStatus.CONFIRMED)
+        ) else mutableListOf()
     )
 
     private fun closeStub() = object : CloseHike {

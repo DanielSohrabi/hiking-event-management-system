@@ -22,6 +22,8 @@ export interface HikeResult {
   remainingSpots: number;
   isOrganizer: boolean;
   isParticipating: boolean;
+  userSignUpStatus?: 'CONFIRMED' | 'WAITLISTED' | null;
+  userWaitlistPosition?: number | null;
 }
 
 export interface HikeFilters {

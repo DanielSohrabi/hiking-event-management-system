@@ -22,4 +22,6 @@ data class HikeResultDto(
     val isOrganizer: Boolean,
     @get:JsonProperty("isParticipating")
     val isParticipating: Boolean,
+    val userSignUpStatus: String? = null,
+    val userWaitlistPosition: Int? = null,
 )
