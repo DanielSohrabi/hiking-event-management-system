@@ -6,6 +6,7 @@ import seg3102.carhms.application.services.*
 import seg3102.carhms.application.usecases.*
 import seg3102.carhms.application.usecases.impl.*
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
+import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import seg3102.carhms.domain.trail.facade.TrailFacade
 import java.time.Clock
 import java.util.UUID
@@ -29,4 +30,8 @@ class HikeManagementConfiguration {
     @Bean
     fun manageHikes(hikes: HikeFacade, trails: TrailFacade, access: HikeAccessService, clock: Clock): ManageHikes =
         ManageHikesImpl(hikes, trails, access, clock)
+
+    @Bean
+    fun browseHikes(hikes: HikeFacade, profiles: ProfileFacade, trails: TrailFacade): BrowseHikes =
+        BrowseHikesImpl(profiles, hikes, trails)
 }
