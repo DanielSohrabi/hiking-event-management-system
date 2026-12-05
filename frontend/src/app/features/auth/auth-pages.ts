@@ -15,7 +15,7 @@ import { finalize, TimeoutError, timeout } from 'rxjs';
 import { AuthApiService, RegisterHikerRequest, SkillLevel } from '../../api/auth-api.service';
 import { AuthService } from '../../auth';
 
-const CANADIAN_PROVINCES = [
+export const CANADIAN_PROVINCES = [
   'Alberta',
   'British Columbia',
   'Manitoba',
