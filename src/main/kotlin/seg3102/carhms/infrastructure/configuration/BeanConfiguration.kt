@@ -11,12 +11,14 @@ import seg3102.carhms.application.usecases.RegisterHiker
 import seg3102.carhms.application.usecases.SignOut
 import seg3102.carhms.application.usecases.SignUpForHike
 import seg3102.carhms.application.usecases.UpdateHiker
+import seg3102.carhms.application.usecases.ViewHiker
 import seg3102.carhms.application.usecases.impl.BrowseHikesImpl
 import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
 import seg3102.carhms.application.usecases.impl.SignOutImpl
 import seg3102.carhms.application.usecases.impl.SignUpForHikeImpl
 import seg3102.carhms.application.usecases.impl.UpdateHikerImpl
+import seg3102.carhms.application.usecases.impl.ViewHikerImpl
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.domain.notificationsystem.facade.impl.NotificationFacadeImpl
@@ -94,6 +96,11 @@ class BeanConfiguration {
         profileFacade: ProfileFacade,
         userAccountFacade: UserAccountFacade,
     ): UpdateHiker = UpdateHikerImpl(profileFacade, userAccountFacade)
+
+    @Bean
+    fun viewHiker(
+        profileFacade: ProfileFacade,
+    ): ViewHiker = ViewHikerImpl(profileFacade)
 
     @Bean
     fun notificationFacade(
