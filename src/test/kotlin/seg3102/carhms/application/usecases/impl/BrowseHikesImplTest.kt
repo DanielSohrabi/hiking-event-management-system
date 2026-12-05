@@ -21,6 +21,9 @@ import java.util.UUID
 import kotlin.test.assertEquals
 
 class BrowseHikesImplTest {
+    private val start = LocalDateTime.of(2027, 5, 10, 9, 30)
+    private val deadline = LocalDateTime.of(2027, 5, 9, 18, 0)
+
     @Test
     fun `maps each hike to a flat result with looked up trail and organizer names`() {
         val query = HikeQueryDto()
@@ -28,20 +31,11 @@ class BrowseHikesImplTest {
         val trailId = UUID.randomUUID()
         val organizerAccountId = UUID.randomUUID()
         val organizerHikerId = UUID.randomUUID()
-        val start = LocalDateTime.of(2027, 5, 10, 9, 30)
-        val deadline = LocalDateTime.of(2027, 5, 9, 18, 0)
-        val hike = Hike(
-            id = hikeId,
-            creatorId = organizerAccountId,
-            trailId = trailId,
-            title = "Morning hike",
-            description = "A relaxed morning hike.",
-            capacity = 12,
-            difficulty = "EASY",
-            schedule = HikeSchedule(start, Duration.ofMinutes(95), deadline),
-            meetingPoint = MeetingPoint(45.4, -75.7),
-            status = HikeStatus.OPEN,
-            signUps = mutableListOf(
+        val hike = createHike(
+            hikeId,
+            trailId,
+            organizerAccountId,
+            mutableListOf(
                 SignUp(UUID.randomUUID(), organizerHikerId, start.minusDays(1), SignUpStatus.WAITLISTED),
             ),
         )
@@ -58,7 +52,7 @@ class BrowseHikesImplTest {
         val trailFacade = Mockito.mock(TrailFacade::class.java)
         Mockito.`when`(trailFacade.getTrail(trailId)).thenReturn(trail)
 
-        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(organizerHikerId, query)
+        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(organizerAccountId, query)
 
         assertEquals(
             listOf(
@@ -68,7 +62,7 @@ class BrowseHikesImplTest {
                     description = "A relaxed morning hike.",
                     trailName = "Pine Trail",
                     difficulty = "EASY",
-                    meetingPointName = "Pine Trail trailhead",
+                    meetingPointName = "Pine Trail trailhead (approximate)",
                     startDateTime = start,
                     durationMinutes = 95,
                     registrationDeadline = deadline,
@@ -83,4 +77,56 @@ class BrowseHikesImplTest {
             results,
         )
     }
+
+    @Test
+    fun `uses fallback names when a trail or organizer profile is missing`() {
+        val query = HikeQueryDto()
+        val hikeId = UUID.randomUUID()
+        val trailId = UUID.randomUUID()
+        val hike = createHike(hikeId, trailId, UUID.randomUUID())
+        val profileFacade = Mockito.mock(ProfileFacade::class.java)
+        val hikeFacade = Mockito.mock(HikeFacade::class.java)
+        Mockito.`when`(hikeFacade.queryHike(query, null)).thenReturn(listOf(hike))
+        val trailFacade = Mockito.mock(TrailFacade::class.java)
+
+        val result = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(null, query).single()
+
+        assertEquals("Unknown trail", result.trailName)
+        assertEquals("Unknown organizer", result.organizerName)
+        assertEquals("Unknown meeting point (approximate)", result.meetingPointName)
+        assertEquals(false, result.isOrganizer)
+        assertEquals(false, result.isParticipating)
+    }
+
+    @Test
+    fun `returns an empty list when the hike facade has no result`() {
+        val query = HikeQueryDto()
+        val profileFacade = Mockito.mock(ProfileFacade::class.java)
+        val hikeFacade = Mockito.mock(HikeFacade::class.java)
+        Mockito.`when`(hikeFacade.queryHike(query, null)).thenReturn(null)
+        val trailFacade = Mockito.mock(TrailFacade::class.java)
+
+        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(null, query)
+
+        assertEquals(emptyList(), results)
+    }
+
+    private fun createHike(
+        id: UUID,
+        trailId: UUID,
+        organizerAccountId: UUID,
+        signUps: MutableList<SignUp> = mutableListOf(),
+    ) = Hike(
+        id = id,
+        creatorId = organizerAccountId,
+        trailId = trailId,
+        title = "Morning hike",
+        description = "A relaxed morning hike.",
+        capacity = 12,
+        difficulty = "EASY",
+        schedule = HikeSchedule(start, Duration.ofMinutes(95), deadline),
+        meetingPoint = MeetingPoint(45.4, -75.7),
+        status = HikeStatus.OPEN,
+        signUps = signUps,
+    )
 }

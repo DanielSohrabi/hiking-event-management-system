@@ -6,16 +6,14 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import seg3102.carhms.application.dtos.queries.HikeQueryDto
 import seg3102.carhms.application.dtos.queries.HikeResultDto
+import seg3102.carhms.application.dtos.queries.DifficultyLevel
 import seg3102.carhms.application.usecases.BrowseHikes
-import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
-import seg3102.carhms.domain.trail.entities.DifficultyLevel
 import java.time.LocalDate
 
 @RestController
 class HikeBrowseController(
     private val browseHikes: BrowseHikes,
     private val currentUser: CurrentUser,
-    private val profileFacade: ProfileFacade,
 ) {
     @GetMapping("/api/hikes")
     @Transactional(readOnly = true)
@@ -23,13 +21,9 @@ class HikeBrowseController(
         @RequestParam(name = "trailName", required = false) trailName: String?,
         @RequestParam(name = "date", required = false) date: LocalDate?,
         @RequestParam(name = "difficulty", required = false) difficulty: String?,
-    ): List<HikeResultDto>? {
-        val hikerId = currentUser.idOrNull()
-            ?.let(profileFacade::getHikerByUserAccountId)
-            ?.id
-
+    ): List<HikeResultDto> {
         return browseHikes.browseHikes(
-            hikerId,
+            currentUser.idOrNull(),
             HikeQueryDto(
                 trailName = trailName,
                 date = date,
