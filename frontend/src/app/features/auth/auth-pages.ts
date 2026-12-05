@@ -6,6 +6,7 @@ import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -32,6 +33,85 @@ const CANADIAN_PROVINCES = [
 
 const NORTH_AMERICAN_PHONE_PATTERN =
   /^(?:\+?1(?:\s|\.|-)?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})(?:\s|\.|-)?[2-9]\d{2}(?:\s|\.|-)?\d{4}$/;
+
+@Component({
+  selector: 'app-liability-waiver-dialog',
+  imports: [MatButtonModule, MatDialogModule],
+  template: `
+    <h2 mat-dialog-title>PathFinder Hiking Club: Liability Waiver and Release of Claims</h2>
+    <mat-dialog-content>
+      <p>Please read this document carefully before registering. By accepting, you acknowledge that you understand and agree to its terms.</p>
+
+      <h3>1. Acknowledgment of Risk</h3>
+      <p>
+        I understand that hiking and related outdoor activities in Gatineau Park and surrounding areas involve inherent risks. These include uneven or
+        slippery terrain, steep slopes, changing weather, wildlife encounters, insects, falls, sprains, fractures, exhaustion, exposure to heat or
+        cold, and, in rare cases, serious injury or death. Some of these risks may not be foreseeable and may occur despite reasonable care by
+        organizers.
+      </p>
+
+      <h3>2. Voluntary Participation</h3>
+      <p>
+        I am participating in club hikes voluntarily. I confirm that I am in sufficient physical condition for the hikes I choose, and that I have
+        chosen hikes appropriate to my skill level. I will tell the hike organizer about any medical condition, injury or limitation that could affect
+        my safety or that of others.
+      </p>
+
+      <h3>3. Following Instructions</h3>
+      <p>
+        I agree to follow the instructions of hike organizers, stay with the group, respect posted trail rules and closures, and carry appropriate
+        clothing, footwear, food and water. I understand that an organizer may remove me from a hike if they believe my safety or the group's safety is
+        at risk.
+      </p>
+
+      <h3>4. Weather and Changes</h3>
+      <p>
+        I understand that hikes may be modified, shortened, delayed or cancelled because of weather, trail conditions or safety concerns, and that the
+        club is not responsible for related costs or inconvenience.
+      </p>
+
+      <h3>5. Emergency Care</h3>
+      <p>
+        I authorize hike organizers to arrange emergency medical assistance on my behalf if needed, and to contact the emergency contact I provided. I
+        understand that I am responsible for any resulting medical or transport costs.
+      </p>
+
+      <h3>6. Release and Waiver</h3>
+      <p>
+        To the fullest extent permitted by law, I release and agree not to hold liable PathFinder Hiking Club, its organizers, volunteers and
+        administrators from any claims, damages or losses arising from my participation, except where caused by gross negligence or wilful misconduct.
+      </p>
+
+      <h3>7. Personal Information</h3>
+      <p>
+        I consent to the club collecting and using the personal and emergency contact information I provide, for the purpose of organizing hikes,
+        ensuring safety and communicating about events.
+      </p>
+
+      <h3>8. Participants Under 18</h3>
+      <p>
+        If the participant is under 18, a parent or legal guardian must also accept this waiver on the participant's behalf. By doing so, the guardian
+        confirms they have read and understood this document, consent to the minor's participation, and agree to be bound by its terms.
+      </p>
+
+      <h3>9. Acceptance</h3>
+      <p>
+        I have read this waiver, understand it, and agree to it. I understand I am giving up certain legal rights.
+      </p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-flat-button color="primary" type="button" (click)="dialog.close()">Close</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    h2 { color: #173a2c; }
+    h3 { margin: 1.25rem 0 0.4rem; color: #173a2c; font-size: 1rem; }
+    p { line-height: 1.55; }
+  `,
+})
+export class LiabilityWaiverDialog {
+  readonly dialog = inject(MatDialogRef<LiabilityWaiverDialog>);
+}
 
 export function calculateAge(dateOfBirth: string, today = new Date()): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
@@ -308,6 +388,7 @@ export class SignInPage {
               </mat-checkbox>
             }
 
+            <button mat-button type="button" (click)="viewWaiver()">View liability waiver</button>
             <mat-checkbox name="waiverAccepted" [(ngModel)]="waiverAccepted" required>
               I have read and accept the liability waiver.
             </mat-checkbox>
@@ -342,6 +423,7 @@ export class RegisterPage {
   private readonly api = inject(AuthApiService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly dialogs = inject(MatDialog);
   protected readonly skillLevels: SkillLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'];
   protected readonly phonePattern = NORTH_AMERICAN_PHONE_PATTERN.source;
   protected readonly today = localDateInputValue(new Date());
@@ -369,6 +451,13 @@ export class RegisterPage {
 
   protected get isMinor(): boolean {
     return this.age !== null && this.age < 18;
+  }
+
+  protected viewWaiver(): void {
+    this.dialogs.open(LiabilityWaiverDialog, {
+      width: 'min(92vw, 48rem)',
+      maxHeight: '90vh',
+    });
   }
 
   protected filterProvinces(event: Event): void {
