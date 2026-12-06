@@ -59,6 +59,9 @@ class Hike(
     }
 
     fun closeHike() {
+        require(status == HikeStatus.OPEN || status == HikeStatus.FULL) {
+            "Only open or full hikes can be closed"
+        }
         status = HikeStatus.CLOSED
     }
 

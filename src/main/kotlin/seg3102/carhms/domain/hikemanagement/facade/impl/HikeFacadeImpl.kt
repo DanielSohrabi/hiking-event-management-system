@@ -108,11 +108,11 @@ class HikeFacadeImpl(
         return promotedId
     }
 
-    override fun closeHike(hikeId: UUID): Boolean {
+    override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
         val hike = hikeRepository.find(hikeId) ?: return false
         hike.closeHike()
         hikeRepository.save(hike)
-        eventEmitter.emit(HikeClosed(UUID.randomUUID(), LocalDateTime.now(), hikeId))
+        eventEmitter.emit(HikeClosed(UUID.randomUUID(), LocalDateTime.now(), hikeId, actorId))
         return true
     }
     

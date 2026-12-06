@@ -20,6 +20,6 @@ interface HikeFacade {
     fun getSignUpStatus(hikeId: UUID, signUpId: UUID): SignUpStatus?
     fun processSignUp(hikeId: UUID, hikerId: UUID): SignUp?
     fun cancelSignUp(hikeId: UUID, signUpId: UUID): UUID?
-    fun closeHike(hikeId: UUID): Boolean
+    fun closeHike(hikeId: UUID, actorId: UUID? = null): Boolean
     fun queryHike(hikeQuery: HikeQueryDto, skillLevel: SkillLevel ?= null): List<Hike>?
 }
