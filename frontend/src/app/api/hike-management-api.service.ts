@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 export interface TrailOption {
@@ -12,6 +12,19 @@ export interface ManagedHike {
   canCancel: boolean; cancellationReason: string | null;
 }
 export interface HikeManagement { canCreate: boolean; administrator: boolean; hikes: ManagedHike[]; }
+export interface SignedUpHike {
+  signUpId: string;
+  hikeId: string;
+  title: string;
+  trailName: string;
+  startDate: string;
+  latitude: number;
+  longitude: number;
+  hikeStatus: string;
+  signUpStatus: 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED' | string;
+  waitlistPosition: number | null;
+  canCancel: boolean;
+}
 export interface HikeTriggerResult { selected: number; succeeded: number; failedHikeIds: string[]; }
 export type HikeTriggerAction = 'close' | 'reminders';
 export interface CreateHikeRequest {
@@ -23,6 +36,10 @@ export interface CreateHikeRequest {
 export class HikeManagementApi {
   private readonly http = inject(HttpClient);
   overview() { return this.http.get<HikeManagement>('/api/manage/hikes'); }
+  signUps() { return this.http.get<SignedUpHike[]>('/api/manage/signups'); }
+  cancelSignUp(hikeId: string, signUpId: string) {
+    return this.http.delete<void>(`/api/hikes/${hikeId}/signups/${signUpId}`);
+  }
   trails() { return this.http.get<TrailOption[]>('/api/manage/trails'); }
   create(request: CreateHikeRequest) { return this.http.post<{ id: string }>('/api/hikes', request); }
   cancel(id: string, reason: string) {
@@ -32,4 +49,17 @@ export class HikeManagementApi {
   closeHikeNow(id: string) { return this.http.post<HikeTriggerResult>(`/api/admin/triggers/close-hikes/${id}`, {}); }
   sendRemindersNow() { return this.http.post<HikeTriggerResult>('/api/admin/triggers/send-reminders', {}); }
   sendHikeReminderNow(id: string) { return this.http.post<HikeTriggerResult>(`/api/admin/triggers/send-reminders/${id}`, {}); }
+}
+
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) {
+      return 'Could not reach the server. Check that the backend is running and try again.';
+    }
+    const body: unknown = error.error;
+    if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string') {
+      return body.message;
+    }
+  }
+  return fallback;
 }

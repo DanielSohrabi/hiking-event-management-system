@@ -14,3 +14,4 @@ form { display: grid; gap: 0.5rem; }
 .trail-name { color: #617168; margin-top: 0; }
 h2, h3 { color: #173a2c; }
 .status-badge { display: inline-block; border: 1px solid #658370; padding: 0.15rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; }
+.tab-panel { padding-top: 1.25rem; }

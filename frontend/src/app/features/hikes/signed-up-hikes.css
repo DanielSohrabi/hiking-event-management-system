@@ -1,0 +1,100 @@
+mat-card {
+  border: 1px solid #e3e8e4;
+}
+
+mat-card-content {
+  padding: 1.5rem !important;
+}
+
+h2,
+h3 {
+  color: #173a2c;
+}
+
+h3 {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.hike-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.trail-name {
+  color: #617168;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.meeting-point {
+  color: #536159;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #658370;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #173a2c;
+}
+
+.status-badge--confirmed {
+  border-color: #397455;
+  background: #edf7ef;
+  color: #28573d;
+}
+
+.status-badge--waitlisted {
+  border-color: #c7862b;
+  background: #fff8e9;
+  color: #68460f;
+}
+
+.status-badge--cancelled {
+  border-color: #a32d25;
+  background: #fff1f0;
+  color: #9c2525;
+}
+
+.card-actions {
+  margin-top: 0.75rem;
+}
+
+.error-banner,
+.success-banner {
+  margin: 0 0 1rem;
+  border-left: 4px solid;
+  padding: 0.75rem 1rem;
+}
+
+.error-banner {
+  border-color: #a32d25;
+  color: #9c2525;
+  background: #fff1f0;
+}
+
+.error-banner p {
+  margin: 0 0 0.5rem;
+}
+
+.success-banner {
+  border-color: #397455;
+  color: #28573d;
+  background: #edf7ef;
+}
+
+.empty-state p {
+  margin: 0 0 0.5rem;
+  color: #617168;
+}

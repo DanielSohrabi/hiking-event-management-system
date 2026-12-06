@@ -3,7 +3,7 @@
 
   <nav class="primary-nav" aria-label="Main navigation">
     <a mat-button routerLink="/hikes" routerLinkActive="active-link">Browse hikes</a>
-    @if (auth.user()?.organizer || auth.user()?.role === 'ROLE_ADMIN') {
+    @if (auth.user()?.role === 'ROLE_HIKER' || auth.user()?.role === 'ROLE_ADMIN') {
       <a mat-button routerLink="/my-hikes" routerLinkActive="active-link">{{ auth.user()?.role === 'ROLE_ADMIN' ? 'Manage Hikes' : 'My Hikes' }}</a>
     }
     @if (auth.user()?.organizer) {

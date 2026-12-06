@@ -30,10 +30,11 @@ describe('App', () => {
     const auth = TestBed.inject(AuthService);
     const fixture = TestBed.createComponent(App);
 
-    auth.setSession({ token: 'hiker-jwt', userId: 'u1', email: 'h@example.com', role: 'ROLE_HIKER' });
+    auth.setSession({ token: 'hiker-jwt', userId: 'u1', email: 'h@example.com', role: 'ROLE_HIKER', organizer: false });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Users');
     expect(fixture.nativeElement.textContent).toContain('My Profile');
+    expect(fixture.nativeElement.textContent).toContain('My Hikes');
 
     auth.setSession({ token: 'admin-jwt', userId: 'a1', email: 'a@example.com', role: 'ROLE_ADMIN' });
     fixture.detectChanges();
