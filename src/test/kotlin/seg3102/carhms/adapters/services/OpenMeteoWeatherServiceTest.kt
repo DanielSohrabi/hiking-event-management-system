@@ -51,6 +51,20 @@ class OpenMeteoWeatherServiceTest {
     }
 
     @Test
+    fun `only marks precipitation predicted at or above the warning threshold`() {
+        val (belowThreshold, belowThresholdServer) = serviceWithForecast(weatherCode = 0, probability = 49)
+        val (atThreshold, atThresholdServer) = serviceWithForecast(weatherCode = 61, probability = 50)
+        val meetingPoint = MeetingPoint(45.4, -75.5)
+        val startDate = LocalDateTime.of(2026, 8, 1, 9, 0)
+
+        assertEquals(false, belowThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
+        assertEquals(true, atThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
+
+        belowThresholdServer.verify()
+        atThresholdServer.verify()
+    }
+
+    @Test
     fun `returns no forecast when the provider is unavailable`() {
         val restTemplate = RestTemplate()
         val server = MockRestServiceServer.bindTo(restTemplate).build()
@@ -65,5 +79,32 @@ class OpenMeteoWeatherServiceTest {
 
         assertNull(forecast)
         server.verify()
+    }
+
+    private fun serviceWithForecast(
+        weatherCode: Int,
+        probability: Int
+    ): Pair<OpenMeteoWeatherService, MockRestServiceServer> {
+        val restTemplate = RestTemplate()
+        val server = MockRestServiceServer.bindTo(restTemplate).build()
+        server.expect(requestTo(org.hamcrest.Matchers.containsString("weather_code")))
+            .andRespond(
+                withSuccess(
+                    """
+                    {
+                      "daily": {
+                        "weather_code": [$weatherCode],
+                        "precipitation_probability_max": [$probability],
+                        "temperature_2m_max": [12.5]
+                      },
+                      "daily_units": {
+                        "temperature_2m_max": "°C"
+                      }
+                    }
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON
+                )
+            )
+        return OpenMeteoWeatherService(restTemplate, "https://weather.test/forecast") to server
     }
 }

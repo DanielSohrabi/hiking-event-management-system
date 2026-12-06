@@ -59,7 +59,7 @@ class OpenMeteoWeatherService(
 
         return WeatherData(
             conditionType = conditionFor(weatherCode),
-            precipitationPredicted = precipitation > 0,
+            precipitationPredicted = precipitation >= PRECIPITATION_WARNING_THRESHOLD_PERCENT,
             temperatureValue = temperature,
             temperatureUnit = path("daily_units").path("temperature_2m_max").asText("C")
         )
@@ -77,6 +77,7 @@ class OpenMeteoWeatherService(
     }
 
     private companion object {
+        const val PRECIPITATION_WARNING_THRESHOLD_PERCENT = 50
         val logger = LoggerFactory.getLogger(OpenMeteoWeatherService::class.java)
     }
 }
