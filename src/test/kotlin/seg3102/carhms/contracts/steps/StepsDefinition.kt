@@ -64,9 +64,20 @@ import seg3102.carhms.infrastructure.services.HikeDomainEventListener
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Duration
+import seg3102.carhms.application.dtos.responses.TrailUsageReportDto
+import seg3102.carhms.application.usecases.impl.GenerateTrailUsageReportImpl
+import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
+import seg3102.carhms.domain.reporting.facade.impl.ReportingFacadeImpl
 import java.util.UUID
 
 class StepsDefinition {
+    private var usageReport: TrailUsageReportDto? = null
+    private var reportTrailId = UUID.randomUUID()
+    private var reportStart = LocalDate.of(2026, 11, 1)
+    private var reportEnd = LocalDate.of(2026, 11, 30)
+    private var reportRecordsBefore = ""
+    private var reportDataUnavailable = false
+
     private lateinit var hikeScenario: HikeFixture
     private lateinit var hikeRepository: HikeRepositoryStub
     private lateinit var trailRepository: TrailRepositoryStub
@@ -956,5 +967,124 @@ class StepsDefinition {
         assertEquals(updatedHikerInfo.emergencyContactName, hiker.emergencyContact.name)
         assertEquals(updatedHikerInfo.emergencyContactNum, hiker.emergencyContact.phoneNumber)
         assertEquals(updatedHikerInfo.skillLevel, hiker.skillLevel)
+    }
+    @Given("an existing trail")
+    fun reportTrail() {
+        val trail = hikeScenario.trail!!
+        trailRepository.save(trail)
+        reportTrailId = trail.id
+    }
+
+    @Given("a valid reporting period with a start date and end date")
+    fun reportPeriod() {
+        reportStart = LocalDate.of(2026, 11, 1)
+        reportEnd = LocalDate.of(2026, 11, 30)
+    }
+
+    @Given("an existing trail and a valid reporting period")
+    fun reportTrailAndPeriod() { reportTrail(); reportPeriod() }
+
+    @Given("hikes exist on the trail during the reporting period")
+    fun reportHikes() {
+        val participant = UUID.randomUUID()
+        fun add(day: LocalDate, state: HikeStatus, statuses: List<SignUpStatus>, trailId: UUID = reportTrailId) {
+            val start = day.atTime(23, 59)
+            val hike = Hike(UUID.randomUUID(), hikeScenario.organizer, trailId, "Report hike", "Contract",
+                10, "MODERATE", HikeSchedule(start, Duration.ofHours(2), start.minusDays(1)),
+                MeetingPoint(45.5, -75.9), state,
+                statuses.mapIndexed { index, status ->
+                    SignUp(UUID.randomUUID(), if (index == 0) participant else UUID.randomUUID(), start.minusDays(2), status)
+                }.toMutableList())
+            hikeRepository.save(hike)
+        }
+        add(reportStart, HikeStatus.CLOSED, listOf(SignUpStatus.CONFIRMED, SignUpStatus.CONFIRMED,
+            SignUpStatus.WAITLISTED, SignUpStatus.CANCELLED))
+        add(reportEnd, HikeStatus.CLOSED, listOf(SignUpStatus.CONFIRMED))
+        add(reportStart.plusDays(1), HikeStatus.CANCELLED, listOf(SignUpStatus.CANCELLED))
+        add(reportStart.minusDays(1), HikeStatus.CLOSED, listOf(SignUpStatus.CONFIRMED))
+        add(reportEnd.plusDays(1), HikeStatus.OPEN, listOf(SignUpStatus.CONFIRMED))
+        add(reportStart, HikeStatus.CLOSED, listOf(SignUpStatus.CONFIRMED), UUID.randomUUID())
+    }
+
+    @Given("no hikes exist on the trail during the reporting period")
+    fun noReportHikes() { assertTrue(hikeRepository.findAll().isEmpty()) }
+
+    @Given("the start date is after the end date")
+    fun invalidReportDates() { reportStart = reportEnd.plusDays(1) }
+
+    @Given("a signed-in hiker without administrator privileges")
+    fun reportNonAdministrator() { hikeScenario.administrator = false }
+
+    @Given("the selected reporting trail does not exist")
+    fun missingReportTrail() { reportTrailId = UUID.randomUUID() }
+
+    @Given("the reporting data cannot be retrieved")
+    fun unavailableReportData() { reportDataUnavailable = true }
+
+    @When("the application command generateTrailUsageReport is invoked")
+    fun generateUsageReport() {
+        reportRecordsBefore = reportRecords()
+        val facade = object : HikeFacade by hikeScenario.facade {
+            override fun getAllHikes(): List<Hike> {
+                if (reportDataUnavailable) throw IllegalStateException("Reporting store unavailable")
+                return hikeScenario.facade.getAllHikes()
+            }
+        }
+        val command = GenerateTrailUsageReportImpl(
+            facade, TrailFacadeImpl(trailRepository),
+            ReportingFacadeImpl(), hikeScenario.access, hikeScenario.clock)
+        try {
+            usageReport = command.generateTrailUsageReport(hikeScenario.actor, reportTrailId, reportStart, reportEnd)
+        } catch (exception: Exception) { hikeScenario.error = exception }
+    }
+
+    @Then("a report is displayed for the selected trail and period")
+    fun reportDisplayed() {
+        assertNull(hikeScenario.error)
+        val report = assertNotNull(usageReport)
+        assertEquals(reportTrailId, report.trailId)
+        assertEquals(reportStart, report.startDate)
+        assertEquals(reportEnd, report.endDate)
+        assertEquals(hikeScenario.trail!!.name, report.trailName)
+    }
+
+    @Then("the report shows the number of hikes, participants, and cancelled hikes")
+    fun reportStatistics() {
+        val report = assertNotNull(usageReport)
+        assertEquals(2, report.numHikes)
+        assertEquals(3, report.numParticipants)
+        assertEquals(1, report.numCancelledHikes)
+    }
+
+    @Then("no stored records are changed")
+    fun reportReadOnly() {
+        assertEquals(reportRecordsBefore, reportRecords())
+        assertTrue(eventEmitter.events.isEmpty())
+    }
+
+    @Then("the report shows zero hikes, zero participants, and zero cancelled hikes")
+    fun emptyUsageReport() {
+        assertNull(hikeScenario.error)
+        val report = assertNotNull(usageReport)
+        assertEquals(0, report.numHikes)
+        assertEquals(0, report.numParticipants)
+        assertEquals(0, report.numCancelledHikes)
+    }
+
+    @Then("the system requests corrected dates")
+    fun reportDatesRejected() { assertTrue(hikeScenario.error is IllegalArgumentException) }
+
+    @Then("the system requests an existing reporting trail")
+    fun reportTrailRejected() { assertTrue(hikeScenario.error is IllegalArgumentException) }
+
+    @Then("a reporting error is returned instead of partial totals")
+    fun reportUnavailable() { assertNotNull(hikeScenario.error) }
+
+    @Then("no report is generated")
+    fun noUsageReport() { assertNull(usageReport) }
+
+    private fun reportRecords(): String = hikeRepository.findAll().joinToString { hike ->
+        listOf(hike.id, hike.trailId, hike.title, hike.description, hike.schedule, hike.status,
+            hike.cancellation, hike.snapshotSignUps().map { listOf(it.id, it.hikerId, it.status, it.joinedAt) }).toString()
     }
 }

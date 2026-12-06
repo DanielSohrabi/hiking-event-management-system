@@ -30,3 +30,19 @@ Feature: Generate Trail Usage Report
         When the application command generateTrailUsageReport is invoked
         Then access is denied
         And no report is generated
+
+    Scenario: An administrator requests an unknown trail
+        Given a signed-in administrator
+        And the selected reporting trail does not exist
+        And a valid reporting period with a start date and end date
+        When the application command generateTrailUsageReport is invoked
+        Then the system requests an existing reporting trail
+        And no report is generated
+
+    Scenario: Report data is unavailable
+        Given a signed-in administrator
+        And an existing trail and a valid reporting period
+        And the reporting data cannot be retrieved
+        When the application command generateTrailUsageReport is invoked
+        Then a reporting error is returned instead of partial totals
+        And no report is generated

@@ -1,0 +1,74 @@
+<section class="report-page">
+  <header>
+    <p class="eyebrow">Administration</p>
+    <h1>Trail Usage Report</h1>
+    <p>View hike activity for a trail over a selected period.</p>
+  </header>
+
+  @if (loadingTrails()) { <p role="status">Loading trails...</p> }
+  @if (trailError()) {
+    <div class="error-banner" role="alert">
+      <p>{{ trailError() }}</p>
+      <button mat-button type="button" (click)="loadTrails()">Retry</button>
+    </div>
+  }
+  @if (!loadingTrails() && !trailError() && trails().length === 0) {
+    <p role="status">No trails are available for reporting.</p>
+  }
+
+  <mat-card>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="generate()">
+        <mat-form-field appearance="outline">
+          <mat-label>Trail</mat-label>
+          <mat-select formControlName="trailId">
+            @for (trail of trails(); track trail.id) {
+              <mat-option [value]="trail.id">{{ trail.name }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.trailId.hasError('required')) { <mat-error>Select a trail</mat-error> }
+        </mat-form-field>
+        <div class="form-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Start date</mat-label>
+            <input matInput type="date" formControlName="startDate" />
+            @if (form.controls.startDate.hasError('required')) { <mat-error>Enter a start date</mat-error> }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>End date</mat-label>
+            <input matInput type="date" formControlName="endDate" />
+            @if (form.controls.endDate.hasError('required')) { <mat-error>Enter an end date</mat-error> }
+          </mat-form-field>
+        </div>
+        @if (form.hasError('dateOrder')) {
+          <p class="error-banner" role="alert">Start date must be on or before end date.</p>
+        }
+        <p>Both dates are included, using the hike's start date.</p>
+        <div>
+          <button mat-flat-button type="submit" [disabled]="generating() || loadingTrails() || !!trailError() || trails().length === 0">
+            {{ generating() ? 'Generating...' : 'Generate report' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  @if (errorMessage()) { <p class="error-banner" role="alert">{{ errorMessage() }}</p> }
+  @if (report(); as result) {
+    <mat-card class="report-results" role="region" aria-label="Trail usage results" aria-live="polite">
+      <mat-card-content>
+        <h2>{{ result.trailName }}</h2>
+        <p>{{ result.startDate | date:'mediumDate' }} – {{ result.endDate | date:'mediumDate' }}</p>
+        <dl>
+          <div><dt>Hikes (excluding cancelled)</dt><dd>{{ result.numHikes }}</dd></div>
+          <div><dt>Participants</dt><dd>{{ result.numParticipants }}</dd></div>
+          <div><dt>Cancelled hikes</dt><dd>{{ result.numCancelledHikes }}</dd></div>
+        </dl>
+        <p>Participants counts confirmed signups on non-cancelled hikes. A hiker joining two hikes counts twice.</p>
+        @if (result.numHikes === 0 && result.numCancelledHikes === 0) {
+          <p role="status">No hikes match this trail and period.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

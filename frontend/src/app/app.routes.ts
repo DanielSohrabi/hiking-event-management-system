@@ -44,5 +44,11 @@ export const routes: Routes = [
   },
   { path: 'create-hike', loadComponent: () => import('./features/hikes/create-hike-page').then((p) => p.CreateHikePage), canActivate: [authGuard, hikerRoleGuard], title: 'Create Hike | PathFinder' },
   { path: 'my-hikes', loadComponent: () => import('./features/hikes/manage-hikes-page').then((p) => p.ManageHikesPage), canActivate: [authGuard], title: 'My Hikes | PathFinder' },
+  {
+    path: 'trail-usage-report',
+    loadComponent: () => import('./features/reports/trail-usage-page').then((p) => p.TrailUsagePage),
+    canActivate: [authGuard, adminRoleGuard],
+    title: 'Trail Usage Report | PathFinder',
+  },
   { path: '**', redirectTo: 'hikes' },
 ];

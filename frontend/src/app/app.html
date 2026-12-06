@@ -14,6 +14,7 @@
     }
     @if (auth.user()?.role === 'ROLE_ADMIN') {
       <a mat-button routerLink="/users" routerLinkActive="active-link">Users</a>
+      <a mat-button routerLink="/trail-usage-report" routerLinkActive="active-link">Trail Usage Report</a>
     }
   </nav>
 

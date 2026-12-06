@@ -1,0 +1,12 @@
+.report-page { max-width: 900px; margin: 0 auto; }
+mat-card { border: 1px solid #e3e8e4; }
+mat-card-content { padding: 1.5rem !important; }
+form { display: grid; gap: 0.5rem; }
+.form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.form-row > * { flex: 1; min-width: 180px; }
+.error-banner { border-left: 4px solid; padding: 1rem; color: #9c2525; background: #fff1f0; }
+.report-results { margin-top: 1.5rem; }
+h2 { color: #173a2c; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+dt { color: #617168; }
+dd { margin: 0.4rem 0 0; font-size: 2rem; font-weight: 600; color: #173a2c; }
