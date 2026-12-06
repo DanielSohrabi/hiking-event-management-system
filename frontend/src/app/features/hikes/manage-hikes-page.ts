@@ -1,14 +1,17 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HikeManagement, HikeManagementApi, HikeTriggerAction, ManagedHike } from '../../api/hike-management-api.service';
+import { AuthService } from '../../auth';
+import { SignedUpHikesSection } from './signed-up-hikes';
 
 @Component({
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
@@ -48,62 +51,92 @@ export class CancelHikeDialog {
 }
 
 @Component({
-  imports: [DatePipe, MatButtonModule, MatCardModule, RouterLink],
+  imports: [DatePipe, MatButtonModule, MatCardModule, MatTabsModule, NgTemplateOutlet, RouterLink, SignedUpHikesSection],
   template: `
     <section>
       <h1 class="page-heading">{{ overview()?.administrator ? 'Manage Hikes' : 'My Hikes' }}</h1>
-      <p class="page-intro">{{ overview()?.administrator ? 'Review and cancel club hikes.' : 'Manage the hikes you organize.' }}</p>
-      @if (notice()) { <p class="success-banner" role="status">{{ notice() }}</p> }
-      @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p><button mat-button (click)="load()">Retry</button> }
-      @if (overview()?.administrator) {
-        <mat-card class="system-actions">
-          <mat-card-content>
-            <h2>System Actions</h2>
-            <p>Run scheduled hike actions now for testing or operational recovery.</p>
-            <div class="form-actions">
-              <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('close')">
-                {{ triggering() === 'close' ? 'Closing hikes…' : 'Close all hikes now' }}
-              </button>
-              <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('reminders')">
-                {{ triggering() === 'reminders' ? 'Sending reminders…' : 'Send reminder to all' }}
-              </button>
+      <p class="page-intro">
+        {{
+          overview()?.administrator
+            ? 'Review and cancel club hikes.'
+            : isHikerOnly()
+              ? 'View your signed-up hikes and cancel upcoming registrations.'
+              : 'View your signed-up hikes and manage the hikes you organize.'
+        }}
+      </p>
+
+      <ng-template #managedSection>
+        @if (notice()) { <p class="success-banner" role="status">{{ notice() }}</p> }
+        @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p><button mat-button (click)="load()">Retry</button> }
+        @if (overview()?.administrator) {
+          <mat-card class="system-actions">
+            <mat-card-content>
+              <h2>System Actions</h2>
+              <p>Run scheduled hike actions now for testing or operational recovery.</p>
+              <div class="form-actions">
+                <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('close')">
+                  {{ triggering() === 'close' ? 'Closing hikes…' : 'Close all hikes now' }}
+                </button>
+                <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('reminders')">
+                  {{ triggering() === 'reminders' ? 'Sending reminders…' : 'Send reminder to all' }}
+                </button>
+              </div>
+              @if (triggerMessage()) { <p role="status">{{ triggerMessage() }}</p> }
+              @if (triggerError()) { <p class="error-banner" role="alert">{{ triggerError() }}</p> }
+            </mat-card-content>
+          </mat-card>
+        }
+        @if (overview()?.canCreate) { <a mat-flat-button routerLink="/create-hike">Create Hike</a> }
+        <h2>{{ overview()?.administrator ? 'All Hikes' : 'Organized Hikes' }}</h2>
+        @if (loading()) { <p role="status">Loading hikes…</p> }
+        @else if (overview(); as data) {
+          <div class="hike-grid">
+            @for (hike of data.hikes; track hike.id) {
+              <mat-card><mat-card-content>
+                <p class="trail-name">{{ hike.trailName }}</p><h3>{{ hike.title }}</h3>
+                <span class="status-badge">{{ hike.status }}</span>
+                <p>{{ hike.description }}</p>
+                <p>{{ hike.startDate | date:'EEE, MMM d, y · h:mm a' }} · {{ hike.durationMinutes }} minutes</p>
+                <p>{{ hike.difficulty.replaceAll('_', ' ') }} · Participants: {{ hike.capacity - hike.remainingSpots }} / {{ hike.capacity }}</p>
+                <p>Meeting point: {{ hike.latitude }}, {{ hike.longitude }}</p>
+                <p>Registration deadline: {{ hike.registrationDeadline | date:'MMM d, y · h:mm a' }}</p>
+                @if (hike.cancellationReason) { <p>Cancellation reason: {{ hike.cancellationReason }}</p> }
+                @if (data.administrator) {
+                  <div class="form-actions">
+                    <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'close')">
+                      {{ hikeTriggering()[hike.id] === 'close' ? 'Closing…' : 'Close this hike' }}
+                    </button>
+                    <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'reminders')">
+                      {{ hikeTriggering()[hike.id] === 'reminders' ? 'Sending…' : 'Send reminder' }}
+                    </button>
+                  </div>
+                  @if (hikeTriggerMessages()[hike.id]) { <p role="status">{{ hikeTriggerMessages()[hike.id] }}</p> }
+                  @if (hikeTriggerErrors()[hike.id]) { <p class="error-banner" role="alert">{{ hikeTriggerErrors()[hike.id] }}</p> }
+                }
+                <button mat-button [disabled]="!hike.canCancel" (click)="cancel(hike)">Cancel Hike</button>
+              </mat-card-content></mat-card>
+            } @empty { <p>No organized hikes yet.</p> }
+          </div>
+        }
+      </ng-template>
+
+      @if (isHikerOnly()) {
+        <app-signed-up-hikes />
+      } @else if (isOrganizer()) {
+        <mat-tab-group [selectedIndex]="1">
+          <mat-tab label="Signed-Up Hikes">
+            <div class="tab-panel">
+              <app-signed-up-hikes />
             </div>
-            @if (triggerMessage()) { <p role="status">{{ triggerMessage() }}</p> }
-            @if (triggerError()) { <p class="error-banner" role="alert">{{ triggerError() }}</p> }
-          </mat-card-content>
-        </mat-card>
-      }
-      @if (overview()?.canCreate) { <a mat-flat-button routerLink="/create-hike">Create Hike</a> }
-      <h2>{{ overview()?.administrator ? 'All Hikes' : 'Organized Hikes' }}</h2>
-      @if (loading()) { <p role="status">Loading hikes…</p> }
-      @else if (overview(); as data) {
-        <div class="hike-grid">
-          @for (hike of data.hikes; track hike.id) {
-            <mat-card><mat-card-content>
-              <p class="trail-name">{{ hike.trailName }}</p><h3>{{ hike.title }}</h3>
-              <span class="status-badge">{{ hike.status }}</span>
-              <p>{{ hike.description }}</p>
-              <p>{{ hike.startDate | date:'EEE, MMM d, y · h:mm a' }} · {{ hike.durationMinutes }} minutes</p>
-              <p>{{ hike.difficulty.replaceAll('_', ' ') }} · Participants: {{ hike.capacity - hike.remainingSpots }} / {{ hike.capacity }}</p>
-              <p>Meeting point: {{ hike.latitude }}, {{ hike.longitude }}</p>
-              <p>Registration deadline: {{ hike.registrationDeadline | date:'MMM d, y · h:mm a' }}</p>
-              @if (hike.cancellationReason) { <p>Cancellation reason: {{ hike.cancellationReason }}</p> }
-              @if (data.administrator) {
-                <div class="form-actions">
-                  <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'close')">
-                    {{ hikeTriggering()[hike.id] === 'close' ? 'Closing…' : 'Close this hike' }}
-                  </button>
-                  <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'reminders')">
-                    {{ hikeTriggering()[hike.id] === 'reminders' ? 'Sending…' : 'Send reminder' }}
-                  </button>
-                </div>
-                @if (hikeTriggerMessages()[hike.id]) { <p role="status">{{ hikeTriggerMessages()[hike.id] }}</p> }
-                @if (hikeTriggerErrors()[hike.id]) { <p class="error-banner" role="alert">{{ hikeTriggerErrors()[hike.id] }}</p> }
-              }
-              <button mat-button [disabled]="!hike.canCancel" (click)="cancel(hike)">Cancel Hike</button>
-            </mat-card-content></mat-card>
-          } @empty { <p>No organized hikes yet.</p> }
-        </div>
+          </mat-tab>
+          <mat-tab label="Organized Hikes">
+            <div class="tab-panel">
+              <ng-container *ngTemplateOutlet="managedSection" />
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      } @else {
+        <ng-container *ngTemplateOutlet="managedSection" />
       }
     </section>
   `,
@@ -111,7 +144,10 @@ export class CancelHikeDialog {
 })
 export class ManageHikesPage {
   private readonly api = inject(HikeManagementApi);
+  private readonly auth = inject(AuthService);
   private readonly dialogs = inject(MatDialog);
+  readonly isHikerOnly = computed(() => this.auth.user()?.role === 'ROLE_HIKER' && !this.auth.user()?.organizer);
+  readonly isOrganizer = computed(() => this.auth.user()?.role === 'ROLE_HIKER' && Boolean(this.auth.user()?.organizer));
   readonly overview = signal<HikeManagement | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -122,7 +158,11 @@ export class ManageHikesPage {
   readonly hikeTriggering = signal<Record<string, HikeTriggerAction | null>>({});
   readonly hikeTriggerMessages = signal<Record<string, string>>({});
   readonly hikeTriggerErrors = signal<Record<string, string>>({});
-  constructor() { this.load(); }
+  constructor() {
+    if (!this.isHikerOnly()) {
+      this.load();
+    }
+  }
   load(): void {
     this.loading.set(true); this.error.set('');
     this.api.overview().subscribe({

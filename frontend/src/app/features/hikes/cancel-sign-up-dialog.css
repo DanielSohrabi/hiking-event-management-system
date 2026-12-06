@@ -1,0 +1,16 @@
+h2 {
+  color: #173a2c;
+}
+
+.dialog-note {
+  color: #536159;
+  font-size: 0.92rem;
+}
+
+.error-banner {
+  margin: 0.5rem 0 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #a32d25;
+  background: #fff1f0;
+  color: #9c2525;
+}

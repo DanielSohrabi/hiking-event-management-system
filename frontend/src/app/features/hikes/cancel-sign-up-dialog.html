@@ -1,0 +1,28 @@
+<h2 mat-dialog-title>Cancel Sign-Up?</h2>
+<mat-dialog-content>
+  <p>Cancel your sign-up for “{{ signUp.title }}”?</p>
+  <p class="dialog-note">
+    {{
+      signUp.signUpStatus === 'WAITLISTED'
+        ? 'You will be removed from the waitlist.'
+        : 'Your spot may be offered to the next hiker on the waitlist.'
+    }}
+  </p>
+  @if (error()) {
+    <p class="error-banner" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" [disabled]="saving()" (click)="dialog.close(false)">
+    Keep
+  </button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    [disabled]="saving()"
+    (click)="confirmCancel()"
+  >
+    {{ saving() ? 'Cancelling…' : 'Cancel Sign-Up' }}
+  </button>
+</mat-dialog-actions>

@@ -28,8 +28,8 @@ class HikeManagementConfiguration {
         CancelHikeImpl(hikes, access, email, retries, clock)
 
     @Bean
-    fun manageHikes(hikes: HikeFacade, trails: TrailFacade, access: HikeAccessService, clock: Clock): ManageHikes =
-        ManageHikesImpl(hikes, trails, access, clock)
+    fun manageHikes(hikes: HikeFacade, trails: TrailFacade, profiles: ProfileFacade, access: HikeAccessService, clock: Clock): ManageHikes =
+        ManageHikesImpl(hikes, trails, profiles, access, clock)
 
     @Bean
     fun browseHikes(hikes: HikeFacade, profiles: ProfileFacade, trails: TrailFacade): BrowseHikes =
