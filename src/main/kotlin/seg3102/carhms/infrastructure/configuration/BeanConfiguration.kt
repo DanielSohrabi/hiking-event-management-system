@@ -5,14 +5,12 @@ import org.springframework.context.annotation.Configuration
 import seg3102.carhms.application.services.DomainEventEmitter
 import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.TokenRevocationService
-import seg3102.carhms.application.usecases.BrowseHikes
 import seg3102.carhms.application.usecases.CancelSignUp
 import seg3102.carhms.application.usecases.RegisterHiker
 import seg3102.carhms.application.usecases.SignOut
 import seg3102.carhms.application.usecases.SignUpForHike
 import seg3102.carhms.application.usecases.UpdateHiker
 import seg3102.carhms.application.usecases.ViewHiker
-import seg3102.carhms.application.usecases.impl.BrowseHikesImpl
 import seg3102.carhms.application.usecases.impl.CancelSignUpImpl
 import seg3102.carhms.application.usecases.impl.RegisterHikerImpl
 import seg3102.carhms.application.usecases.impl.SignOutImpl
@@ -68,12 +66,6 @@ class BeanConfiguration {
         userAccountFacade = userAccountFacade,
         profileFacade = profileFacade,
     )
-
-    @Bean
-    fun browseHikes(
-        profileFacade: ProfileFacade,
-        hikeFacade: HikeFacade,
-    ): BrowseHikes = BrowseHikesImpl(profileFacade, hikeFacade)
 
     @Bean
     fun signUpForHike(

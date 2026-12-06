@@ -72,6 +72,43 @@ class HikeManagementTests {
     }
 
     @Test
+    fun `publicly browses hikes with filters and optional signed-in hiker`() {
+        val id = create()
+        val trailName = checkNotNull(db.queryForObject(
+            "SELECT name FROM trails WHERE id=?",
+            String::class.java,
+            UUID.fromString(trail),
+        ))
+
+        mvc.perform(
+            get("/api/hikes")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "easy"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].trailName").value(trailName))
+            .andExpect(jsonPath("$[0].organizerName").value("Demo Hiker"))
+            .andExpect(jsonPath("$[0].isOrganizer").value(false))
+
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].isOrganizer").value(true))
+
+        mvc.perform(get("/api/hikes").param("difficulty", "unlisted"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("difficulty"))
+    }
+
+    @Test
     fun `manual hike triggers require an administrator and close future hikes immediately`() {
         val hikeId = create()
 
@@ -171,11 +208,15 @@ class HikeManagementTests {
             db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
         )
         mvc.perform(
-            get("/api/hikes").header("Authorization", "Bearer $firstToken"),
+            get("/api/hikes")
+                .header("Authorization", "Bearer $firstToken")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0].userSignUpStatus").value("CONFIRMED"))
-            .andExpect(jsonPath("$[0].userWaitlistPosition").doesNotExist())
+            .andExpect(jsonPath("$[0].isParticipating").value(true))
 
         mvc.perform(
             post("/api/hikes/$hikeId/signups")
@@ -201,26 +242,30 @@ class HikeManagementTests {
             ),
         )
         mvc.perform(
-            get("/api/hikes/$hikeId").header("Authorization", "Bearer $secondToken"),
+            get("/api/hikes")
+                .header("Authorization", "Bearer $secondToken")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
         )
             .andExpect(status().isOk)
-            .andExpect(jsonPath("$.userSignUpStatus").value("WAITLISTED"))
-            .andExpect(jsonPath("$.userWaitlistPosition").value(1))
+            .andExpect(jsonPath("$[0].userSignUpStatus").value("WAITLISTED"))
+            .andExpect(jsonPath("$[0].userWaitlistPosition").value(1))
     }
 
     @Test
     fun `hike browse endpoint returns saved hikes with trail details`() {
         val id = create()
 
-        mvc.perform(get("/api/hikes"))
+        mvc.perform(
+            get("/api/hikes")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0].id").value(id))
             .andExpect(jsonPath("$[0].trailName").value("Mer Bleue Boardwalk"))
-
-        mvc.perform(get("/api/hikes/$id"))
-            .andExpect(status().isOk)
-            .andExpect(jsonPath("$.title").value("Club hike"))
-            .andExpect(jsonPath("$.status").value("OPEN"))
     }
 
     @Test

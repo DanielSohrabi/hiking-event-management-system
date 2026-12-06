@@ -16,6 +16,12 @@ class CurrentUser {
 
     fun id(): UUID = principal().id
 
+    fun idOrNull(): UUID? {
+        val authentication = SecurityContextHolder.getContext().authentication ?: return null
+        if (!authentication.isAuthenticated) return null
+        return (authentication.principal as? UserDetailsImpl)?.id
+    }
+
     fun email(): String = principal().username
 
     fun role(): ERole = principal().role

@@ -28,11 +28,15 @@ class ProfileFacadeImpl(
         return hikerRepository.find(hikerId)
     }
 
-    override fun getAllHikers(): List<Hiker> =
-        hikerRepository.findAll()
+    override fun getHikerByUserAccountId(accountId: UUID): Hiker? {
+        return hikerRepository.findByUserAccountId(accountId)
+    }
 
     override fun getUserByAccountId(userAccountId: UUID): Hiker? =
         hikerRepository.findByUserAccountId(userAccountId)
+
+    override fun getAllHikers(): List<Hiker> =
+        hikerRepository.findAll()
 
     override fun updateHiker(hikerId: UUID, hikerInfo: HikerInfoDto): Boolean {
         val hiker = hikerRepository.find(hikerId) ?: return false

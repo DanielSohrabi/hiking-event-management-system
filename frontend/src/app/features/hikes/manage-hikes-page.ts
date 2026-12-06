@@ -28,7 +28,7 @@ import { HikeManagement, HikeManagementApi, HikeTriggerAction, ManagedHike } fro
   `,
 })
 export class CancelHikeDialog {
-  readonly hike = inject<ManagedHike>(MAT_DIALOG_DATA);
+  readonly hike = inject<Pick<ManagedHike, 'id' | 'title'>>(MAT_DIALOG_DATA);
   readonly dialog = inject(MatDialogRef<CancelHikeDialog>);
   private readonly api = inject(HikeManagementApi);
   readonly saving = signal(false);

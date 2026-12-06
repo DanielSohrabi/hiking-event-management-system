@@ -117,9 +117,9 @@ class HikeFacadeImpl(
     }
     
     override fun queryHike(hikeQuery: HikeQueryDto, skillLevel: SkillLevel?): List<Hike>? {
-        if (hikeQuery.trailName == null && hikeQuery.date == null && hikeQuery.difficulty == null) {
-            return hikeRepository.findByQuery(hikeQuery, skillLevel)
+        if (hikeQuery.trailName.isNullOrBlank() && hikeQuery.date == null && hikeQuery.difficulty == null) {
+            return hikeRepository.findByDateAsc(skillLevel)
         }
-        return hikeRepository.findByDateAsc(skillLevel)
+        return hikeRepository.findByQuery(hikeQuery, skillLevel)
     }
 }
