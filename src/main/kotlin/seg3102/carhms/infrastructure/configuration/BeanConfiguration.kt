@@ -80,8 +80,9 @@ class BeanConfiguration {
 
     @Bean
     fun cancelSignUp(
-        hikeFacade: HikeFacade
-    ): CancelSignUp = CancelSignUpImpl(hikeFacade)
+        hikeFacade: HikeFacade,
+        clock: Clock,
+    ): CancelSignUp = CancelSignUpImpl(hikeFacade, clock)
 
     @Bean
     fun updateHiker(

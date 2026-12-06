@@ -29,6 +29,15 @@ class HikeManagementController(private val create: CreateHike, private val cance
     @Transactional(readOnly = true)
     fun overview() = manage.overview(currentUser.id())
 
+    @GetMapping("/api/manage/signups")
+    @Transactional(readOnly = true)
+    fun signUps(): List<SignedUpHike> {
+        if (currentUser.role() != ERole.ROLE_HIKER) {
+            throw ApiException(HttpStatus.FORBIDDEN, "HIKER_REQUIRED", "Only signed-in hikers have hike sign-ups")
+        }
+        return manage.signUps(currentUser.id())
+    }
+
     @GetMapping("/api/manage/trails")
     @Transactional(readOnly = true)
     fun trails() = manage.trails(currentUser.id())
@@ -63,7 +72,15 @@ class HikeManagementController(private val create: CreateHike, private val cance
         @PathVariable hikeId: UUID,
         @PathVariable signUpId: UUID,
     ): ResponseEntity<Unit> {
-        currentUser.id()
+        if (currentUser.role() != ERole.ROLE_HIKER) {
+            throw ApiException(HttpStatus.FORBIDDEN, "HIKER_REQUIRED", "Only signed-in hikers can cancel a sign-up")
+        }
+        val ownsSignUp = manage.signUps(currentUser.id()).any {
+            it.hikeId == hikeId && it.signUpId == signUpId
+        }
+        if (!ownsSignUp) {
+            throw ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied")
+        }
         if (!cancelSignUp.cancelSignUp(hikeId, signUpId)) {
             throw ApiException(
                 HttpStatus.CONFLICT,

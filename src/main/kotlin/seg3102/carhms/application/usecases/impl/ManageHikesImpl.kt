@@ -3,13 +3,16 @@ package seg3102.carhms.application.usecases.impl
 import seg3102.carhms.application.services.HikeAccessService
 import seg3102.carhms.application.usecases.*
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
+import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
+import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import seg3102.carhms.domain.trail.facade.TrailFacade
 import java.time.Clock
 import java.time.LocalDateTime
 import java.util.UUID
 
 class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: TrailFacade,
+                      private val profileFacade: ProfileFacade,
                       private val access: HikeAccessService, private val clock: Clock) : ManageHikes {
     override fun overview(userId: UUID): HikeManagement {
         access.requireSignedIn(userId)
@@ -34,5 +37,38 @@ class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: Tr
                 "${trail.openSeason.startMonth} – ${trail.openSeason.endMonth}",
                 trail.trailRoute.startingLatitude, trail.trailRoute.startingLongitude, trail.hikingPermitted)
         }.sortedBy { it.name }
+    }
+
+    override fun signUps(userId: UUID): List<SignedUpHike> {
+        access.requireSignedIn(userId)
+        val hiker = profileFacade.getHikerByUserAccountId(userId) ?: return emptyList()
+        val now = LocalDateTime.now(clock)
+        return hikes.getAllHikes().mapNotNull { hike ->
+            val signUp = hike.snapshotSignUps()
+                .filter { it.hikerId == hiker.id }
+                .sortedByDescending { it.joinedAt }
+                .firstOrNull {
+                    it.status != SignUpStatus.CANCELLED || hike.status == HikeStatus.CANCELLED
+                }
+                ?: return@mapNotNull null
+
+            val canCancel = (hike.status == HikeStatus.OPEN || hike.status == HikeStatus.FULL) &&
+                (signUp.status == SignUpStatus.CONFIRMED || signUp.status == SignUpStatus.WAITLISTED) &&
+                now.isBefore(hike.schedule.registrationDeadline)
+
+            SignedUpHike(
+                signUpId = signUp.id,
+                hikeId = hike.id,
+                title = hike.title,
+                trailName = trailFacade.getTrail(hike.trailId)?.name ?: "Unavailable trail",
+                startDate = hike.schedule.startDate,
+                latitude = hike.meetingPoint.latitude,
+                longitude = hike.meetingPoint.longitude,
+                hikeStatus = hike.status.name,
+                signUpStatus = signUp.status.name,
+                waitlistPosition = hike.getWaitlistPosition(signUp.id),
+                canCancel = canCancel,
+            )
+        }
     }
 }

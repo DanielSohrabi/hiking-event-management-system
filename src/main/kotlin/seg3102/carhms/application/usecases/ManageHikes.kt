@@ -11,8 +11,22 @@ data class ManagedHike(val id: UUID, val title: String, val description: String,
                        val difficulty: String, val status: String, val latitude: Double, val longitude: Double,
                        val canCancel: Boolean, val cancellationReason: String?)
 data class HikeManagement(val canCreate: Boolean, val administrator: Boolean, val hikes: List<ManagedHike>)
+data class SignedUpHike(
+    val signUpId: UUID,
+    val hikeId: UUID,
+    val title: String,
+    val trailName: String,
+    val startDate: LocalDateTime,
+    val latitude: Double,
+    val longitude: Double,
+    val hikeStatus: String,
+    val signUpStatus: String,
+    val waitlistPosition: Int?,
+    val canCancel: Boolean,
+)
 
 interface ManageHikes {
     fun overview(userId: UUID): HikeManagement
     fun trails(userId: UUID): List<TrailOption>
+    fun signUps(userId: UUID): List<SignedUpHike>
 }
