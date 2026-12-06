@@ -7,6 +7,9 @@
       <button mat-button type="button" (click)="loadProfile()">Try again</button>
     </div>
   } @else if (profile(); as currentProfile) {
+    @if (isAdmin()) {
+      <a class="back-link" routerLink="/users">Back to Users</a>
+    }
     <p class="eyebrow">{{ isAdmin() ? 'Administrator · Hiker Profile' : 'Your account' }}</p>
     <h1 class="page-heading">
       {{ isAdmin() ? currentProfile.firstName + ' ' + currentProfile.lastName : 'My Profile' }}

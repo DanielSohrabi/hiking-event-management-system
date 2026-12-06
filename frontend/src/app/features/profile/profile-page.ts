@@ -14,7 +14,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AddressRequest, SkillLevel } from '../../api/auth-api.service';
 import {
   HikerApiService,
@@ -89,6 +89,7 @@ const validCertDates: ValidatorFn = (group) => {
     MatInputModule,
     MatSelectModule,
     ReactiveFormsModule,
+    RouterLink,
   ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',

@@ -12,6 +12,9 @@
     @if (auth.user()?.role === 'ROLE_HIKER') {
       <a mat-button routerLink="/profile" routerLinkActive="active-link">My Profile</a>
     }
+    @if (auth.user()?.role === 'ROLE_ADMIN') {
+      <a mat-button routerLink="/users" routerLinkActive="active-link">Users</a>
+    }
   </nav>
 
   <nav class="account-nav" aria-label="Account navigation">

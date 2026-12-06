@@ -36,6 +36,12 @@ export const routes: Routes = [
     canActivate: [authGuard, adminRoleGuard],
     title: 'Hiker Profile | PathFinder',
   },
+  {
+    path: 'users',
+    loadComponent: () => import('./features/users/users-page').then((pages) => pages.UsersPage),
+    canActivate: [authGuard, adminRoleGuard],
+    title: 'Users | PathFinder',
+  },
   { path: 'create-hike', loadComponent: () => import('./features/hikes/create-hike-page').then((p) => p.CreateHikePage), canActivate: [authGuard, hikerRoleGuard], title: 'Create Hike | PathFinder' },
   { path: 'my-hikes', loadComponent: () => import('./features/hikes/manage-hikes-page').then((p) => p.ManageHikesPage), canActivate: [authGuard], title: 'My Hikes | PathFinder' },
   { path: '**', redirectTo: 'hikes' },

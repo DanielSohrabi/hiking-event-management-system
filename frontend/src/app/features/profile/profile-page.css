@@ -2,6 +2,18 @@
   max-width: 58rem;
 }
 
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: #397455;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
 .eyebrow {
   margin: 0 0 0.75rem;
   color: #397455;

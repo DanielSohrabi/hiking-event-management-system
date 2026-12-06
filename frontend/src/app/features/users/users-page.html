@@ -1,0 +1,108 @@
+<section class="users-page">
+  <p class="eyebrow">Administrator</p>
+  <h1 class="page-heading">Users</h1>
+  <p class="page-intro">
+    Browse registered hikers, filter by membership status or role, and edit individual profiles.
+  </p>
+
+  <mat-card class="filter-card">
+    <mat-card-content>
+      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" novalidate>
+        <div class="filter-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Search</mat-label>
+            <input matInput formControlName="search" name="search" placeholder="Name or email" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Membership status</mat-label>
+            <mat-select formControlName="membershipStatus" name="membershipStatus">
+              <mat-option value="ALL">All</mat-option>
+              <mat-option value="ACTIVE">Active</mat-option>
+              <mat-option value="EXPIRED">Expired</mat-option>
+              <mat-option value="SUSPENDED">Suspended</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Role</mat-label>
+            <mat-select formControlName="role" name="role">
+              <mat-option value="ALL">All</mat-option>
+              <mat-option value="HIKER">Hiker</mat-option>
+              <mat-option value="ORGANIZER">Organizer</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="form-actions">
+          <button mat-flat-button color="primary" type="submit">Search</button>
+          <button mat-button type="button" (click)="resetFilters()">Reset</button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  @if (loading()) {
+    <p role="status" aria-live="polite">Loading users…</p>
+  } @else if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button mat-button type="button" (click)="loadUsers()">Try again</button>
+    </div>
+  } @else {
+    <div class="results-heading">
+      <h2>Registered Hikers</h2>
+      <span>{{ filteredUsers().length }} {{ filteredUsers().length === 1 ? 'user' : 'users' }}</span>
+    </div>
+
+    @if (filteredUsers().length) {
+      <mat-card class="table-card">
+        <div class="table-wrap">
+          <table class="users-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Skill Level</th>
+                <th>Membership Status</th>
+                <th>Organizer Status / Level</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of filteredUsers(); track user.id) {
+                <tr>
+                  <td class="name-cell">{{ user.firstName }} {{ user.lastName }}</td>
+                  <td>{{ user.email }}</td>
+                  <td>{{ formatLabel(user.skillLevel) }}</td>
+                  <td>
+                    <span [class]="statusBadgeClass(user.membershipStatus)">
+                      {{ formatLabel(user.membershipStatus) }}
+                    </span>
+                  </td>
+                  <td>{{ organizerDisplay(user) }}</td>
+                  <td>
+                    <a mat-stroked-button [routerLink]="['/profile', user.id]">Edit Profile</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-card>
+    } @else {
+      <mat-card class="empty-state">
+        <mat-card-content>
+          <h3>No matching users</h3>
+          <p>
+            {{
+              users().length
+                ? 'Try clearing your search or choosing a different status or role filter.'
+                : 'No hikers are registered yet.'
+            }}
+          </p>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+</section>
