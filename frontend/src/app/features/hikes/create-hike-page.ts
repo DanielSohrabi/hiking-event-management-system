@@ -1,16 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { CreateHikeRequest, HikeManagementApi, TrailOption } from '../../api/hike-management-api.service';
 
 @Component({
-  imports: [FormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink],
+  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, RouterLink],
   template: `
     <section class="create-page">
       <h1 class="page-heading">Create Hike</h1>
@@ -23,16 +23,16 @@ import { CreateHikeRequest, HikeManagementApi, TrailOption } from '../../api/hik
         <mat-card><mat-card-content>
           <form #form="ngForm" (ngSubmit)="submit(form)">
             <mat-form-field appearance="outline">
-              <mat-label>Search trails</mat-label>
-              <input matInput name="trailSearch" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-            </mat-form-field>
-            <mat-form-field appearance="outline">
               <mat-label>NCC Trail</mat-label>
-              <mat-select name="trailId" [ngModel]="trailId()" (ngModelChange)="trailId.set($event)" required>
+              <input matInput name="trail" [(ngModel)]="trailSelection" (ngModelChange)="selectTrail($event)"
+                (input)="filterTrails($event)" [matAutocomplete]="trailOptions" required />
+              <mat-autocomplete #trailOptions="matAutocomplete" [displayWith]="displayTrail" requireSelection>
                 @for (trail of filteredTrails(); track trail.id) {
-                  <mat-option [value]="trail.id">{{ trail.name }}</mat-option>
+                  <mat-option [value]="trail">{{ trail.name }}</mat-option>
+                } @empty {
+                  <mat-option disabled>No matching trails</mat-option>
                 }
-              </mat-select>
+              </mat-autocomplete>
             </mat-form-field>
             @if (selectedTrail(); as trail) {
               <div class="trail-summary">
@@ -85,18 +85,32 @@ export class CreateHikePage {
   readonly trails = signal<TrailOption[]>([]);
   readonly search = signal('');
   readonly trailId = signal('');
+  trailSelection: TrailOption | null = null;
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly selectedTrail = computed(() => this.trails().find((trail) => trail.id === this.trailId()));
   readonly filteredTrails = computed(() => this.trails().filter((trail) =>
-    trail.id === this.trailId() || trail.name.toLowerCase().includes(this.search().trim().toLowerCase())));
+    trail.name.toLowerCase().includes(this.search().trim().toLowerCase())));
   readonly model: Omit<CreateHikeRequest, 'trailId'> = {
     title: '', description: '', startDate: '', startTime: '', durationMinutes: 120, registrationDeadline: '', capacity: 12,
   };
 
   constructor() { this.loadTrails(); }
+
+  readonly displayTrail = (trail: TrailOption | null): string => trail?.name ?? '';
+
+  filterTrails(event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    this.search.set(event.target.value);
+    this.trailId.set('');
+  }
+
+  selectTrail(trail: TrailOption | null): void {
+    this.trailId.set(trail?.id ?? '');
+    this.search.set('');
+  }
 
   loadTrails(): void {
     this.loading.set(true); this.loadFailed.set(false); this.error.set('');

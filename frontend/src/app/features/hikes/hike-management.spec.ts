@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { NgForm } from '@angular/forms';
+import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { CreateHikePage } from './create-hike-page';
@@ -21,6 +23,50 @@ describe('Hike management', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+
+  it('searches and selects trails in one field and clears an edited selection', async () => {
+    const fixture = TestBed.createComponent(CreateHikePage);
+    http.expectOne('/api/manage/trails').flush([
+      { id: 'mer-bleue', name: 'Mer Bleue Boardwalk', difficulty: 'EASY', openSeason: 'Year round', latitude: 45.4, longitude: -75.5, hikingPermitted: true },
+      { id: 'pink-lake', name: 'Pink Lake', difficulty: 'MODERATE', openSeason: 'Summer', latitude: 45.5, longitude: -75.8, hikingPermitted: true },
+    ]);
+    fixture.detectChanges();
+    const field = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatAutocompleteHarness);
+    expect(fixture.nativeElement.querySelector('[name="trailSearch"]')).toBeNull();
+
+    await field.enterText('bleue');
+    expect(await Promise.all((await field.getOptions()).map((option) => option.getText()))).toEqual(['Mer Bleue Boardwalk']);
+    await field.selectOption({ text: 'Mer Bleue Boardwalk' });
+    expect(await field.getValue()).toBe('Mer Bleue Boardwalk');
+    expect(fixture.componentInstance.selectedTrail()?.id).toBe('mer-bleue');
+    expect(fixture.nativeElement.querySelector('.trail-summary').textContent).toContain('EASY');
+
+    await field.clear();
+    await field.enterText('pink');
+    expect(fixture.componentInstance.selectedTrail()).toBeUndefined();
+    fixture.componentInstance.submit({ invalid: false } as NgForm);
+    http.expectNone('/api/hikes');
+    expect(await Promise.all((await field.getOptions()).map((option) => option.getText()))).toEqual(['Pink Lake']);
+    await field.selectOption({ text: 'Pink Lake' });
+    expect(fixture.componentInstance.selectedTrail()?.id).toBe('pink-lake');
+  });
+
+  it('requires selecting a real trail when the search has no matches', async () => {
+    const fixture = TestBed.createComponent(CreateHikePage);
+    http.expectOne('/api/manage/trails').flush([
+      { id: 'trail-1', name: 'Mer Bleue Boardwalk', hikingPermitted: true },
+    ]);
+    fixture.detectChanges();
+    const field = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatAutocompleteHarness);
+    await field.enterText('not a trail');
+    const options = await field.getOptions();
+    expect(await options[0].getText()).toBe('No matching trails');
+    expect(await options[0].isDisabled()).toBe(true);
+    await field.blur();
+    fixture.componentInstance.submit({ invalid: false } as NgForm);
+    http.expectNone('/api/hikes');
+    expect(fixture.componentInstance.trailId()).toBe('');
+  });
 
   it('keeps the cancellation dialog open and reason intact on a rejected request', () => {
     const page = TestBed.createComponent(CancelHikeDialog).componentInstance;
