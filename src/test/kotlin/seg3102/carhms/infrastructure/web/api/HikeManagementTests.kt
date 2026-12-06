@@ -281,6 +281,25 @@ class HikeManagementTests {
     }
 
     @Test
+    fun `browse excludes hikes after registration deadline before the close scheduler runs`() {
+        val hikeId = create()
+        db.update(
+            "UPDATE hikes SET registration_deadline=? WHERE id=?",
+            LocalDateTime.now().minusMinutes(1),
+            UUID.fromString(hikeId),
+        )
+
+        mvc.perform(get("/api/hikes"))
+            .andExpect(status().isOk)
+            .andExpect(content().string("[]"))
+
+        assertEquals(
+            "OPEN",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
+        )
+    }
+
+    @Test
     fun `creates a hike with an organizer selected meeting point`() {
         val request = payload().replace(
             "\"capacity\":12",
