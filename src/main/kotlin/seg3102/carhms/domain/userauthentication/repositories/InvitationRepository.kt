@@ -5,4 +5,5 @@ import java.util.UUID
 
 interface InvitationRepository {
     fun findByCode(invitationCode: String): Invitation?
+    fun update(invitation: Invitation)
 }

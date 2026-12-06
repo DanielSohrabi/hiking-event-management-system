@@ -19,6 +19,11 @@ class UserAccountFacadeImpl(
         return invitationRepository.findByCode(invitationCode)
     }
     
+    override fun deactivateInvitation(invitation: Invitation) {
+        invitation.deactivate()
+        invitationRepository.update(invitation)
+    }
+
     override fun getUserByEmail(email: String): UserAccount? {
         return userAccountRepository.findByEmail(email)
     }
