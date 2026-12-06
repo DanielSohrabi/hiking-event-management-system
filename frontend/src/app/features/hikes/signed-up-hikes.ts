@@ -10,10 +10,11 @@ import {
   SignedUpHike,
 } from '../../api/hike-management-api.service';
 import { CancelSignUpDialog } from './cancel-sign-up-dialog';
+import { HikeMapComponent } from './hike-map';
 
 @Component({
   selector: 'app-signed-up-hikes',
-  imports: [DatePipe, MatButtonModule, MatCardModule, RouterLink],
+  imports: [DatePipe, MatButtonModule, MatCardModule, RouterLink, HikeMapComponent],
   templateUrl: './signed-up-hikes.html',
   styleUrl: './signed-up-hikes.css',
 })

@@ -14,6 +14,7 @@ import { Subscription } from 'rxjs';
 import { HikeApiService } from '../../api/hike-api.service';
 import { HikeDifficulty, HikeResult, HikesApi } from '../../api/hikes-api.service';
 import { AuthService } from '../../auth';
+import { HikeMapComponent } from './hike-map';
 import { CancelHikeDialog } from './manage-hikes-page';
 
 export const DIFFICULTY_OPTIONS: { value: HikeDifficulty; label: string }[] = [
@@ -63,7 +64,7 @@ export interface SignUpDialogData {
 /** Confirmation modal for "Sign up for hike" / "Join waitlist". Closes with true when the hiker confirms. */
 @Component({
   selector: 'app-sign-up-confirm-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule],
+  imports: [DatePipe, MatButtonModule, MatDialogModule, HikeMapComponent],
   template: `
     <h2 mat-dialog-title>{{ data.waitlist ? 'Join the waitlist?' : 'Sign up for this hike?' }}</h2>
     <mat-dialog-content>
@@ -76,6 +77,10 @@ export interface SignUpDialogData {
         <dt>Meeting point</dt><dd>{{ data.hike.meetingPointName }}</dd>
         <dt>Organizer</dt><dd>{{ data.hike.organizerName }}</dd>
       </dl>
+      <app-hike-map
+        [routePoints]="data.hike.routePoints"
+        [meetingPoint]="{ latitude: data.hike.meetingLatitude, longitude: data.hike.meetingLongitude }"
+      />
       @if (data.waitlist) {
         <p>This hike is full. You will be added to the waitlist in the order you sign up, and moved onto the hike if a spot opens.</p>
       } @else {
@@ -115,6 +120,7 @@ export class SignUpConfirmDialog {
     MatSelectModule,
     MatSnackBarModule,
     RouterLink,
+    HikeMapComponent,
   ],
   template: `
     <section>
@@ -186,6 +192,10 @@ export class SignUpConfirmDialog {
                   <span>Register by {{ hike.registrationDeadline | date: 'MMM d, h:mm a' }}</span>
                   <strong>{{ hike.remainingSpots }} / {{ hike.capacity }} spots left</strong>
                 </div>
+                <app-hike-map
+                  [routePoints]="hike.routePoints"
+                  [meetingPoint]="{ latitude: hike.meetingLatitude, longitude: hike.meetingLongitude }"
+                />
                 <div class="card-actions">
                   @switch (action(hike)) {
                     @case ('sign-in') {

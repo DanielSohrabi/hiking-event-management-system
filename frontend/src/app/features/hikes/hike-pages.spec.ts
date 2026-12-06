@@ -25,6 +25,12 @@ const hike = (overrides: Partial<HikeResult> = {}): HikeResult => ({
   remainingSpots: 3,
   isOrganizer: false,
   isParticipating: false,
+  routePoints: [
+    { latitude: 45.4, longitude: -75.5 },
+    { latitude: 45.401, longitude: -75.501 },
+  ],
+  meetingLatitude: 45.4,
+  meetingLongitude: -75.5,
   ...overrides,
 });
 

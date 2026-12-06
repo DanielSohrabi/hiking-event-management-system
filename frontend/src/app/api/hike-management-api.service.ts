@@ -3,13 +3,13 @@ import { Injectable, inject } from '@angular/core';
 
 export interface TrailOption {
   id: string; name: string; difficulty: string; openSeason: string;
-  latitude: number; longitude: number; hikingPermitted: boolean;
+  latitude: number; longitude: number; hikingPermitted: boolean; routePoints: MapPoint[];
 }
 export interface ManagedHike {
   id: string; title: string; description: string; trailName: string; startDate: string;
   registrationDeadline: string; durationMinutes: number; capacity: number; remainingSpots: number;
   difficulty: string; status: string; latitude: number; longitude: number;
-  canCancel: boolean; cancellationReason: string | null;
+  canCancel: boolean; cancellationReason: string | null; routePoints: MapPoint[];
 }
 export interface HikeManagement { canCreate: boolean; administrator: boolean; hikes: ManagedHike[]; }
 export interface SignedUpHike {
@@ -24,13 +24,17 @@ export interface SignedUpHike {
   signUpStatus: 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED' | string;
   waitlistPosition: number | null;
   canCancel: boolean;
+  routePoints: MapPoint[];
 }
 export interface HikeTriggerResult { selected: number; succeeded: number; failedHikeIds: string[]; }
 export type HikeTriggerAction = 'close' | 'reminders';
 export interface CreateHikeRequest {
   trailId: string; title: string; description: string; startDate: string; startTime: string;
   durationMinutes: number; registrationDeadline: string; capacity: number;
+  meetingLatitude?: number; meetingLongitude?: number;
 }
+
+export interface MapPoint { latitude: number; longitude: number; }
 
 @Injectable({ providedIn: 'root' })
 export class HikeManagementApi {

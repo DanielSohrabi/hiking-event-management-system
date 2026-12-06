@@ -28,9 +28,15 @@ class CreateHikeImpl(private val hikes: HikeFacade, private val access: HikeAcce
         require(if (first <= last) selected in first..last else selected >= first || selected <= last) { "Outside trail season" }
         require(hikeInfo.startDate >= qualification.issueDate && hikeInfo.startDate <= qualification.expiryDate) { "Certification is not valid on hike date" }
         require(qualification.level.ordinal >= trail.difficulty.ordinal) { "Organizer level is too low" }
+        require((hikeInfo.meetingLatitude == null) == (hikeInfo.meetingLongitude == null)) {
+            "Both meeting point coordinates must be provided together"
+        }
         val schedule = HikeSchedule(hikeInfo.startDate.atTime(hikeInfo.startTime), hikeInfo.expectedDuration, hikeInfo.registrationDeadline)
         return hikes.create(HikeSpecification(organizerId, trail.id, hikeInfo.title, hikeInfo.description,
             schedule, hikeInfo.capacity, trail.difficulty.name,
-            MeetingPoint(trail.trailRoute.startingLatitude, trail.trailRoute.startingLongitude)), LocalDateTime.now(clock))
+            MeetingPoint(
+                hikeInfo.meetingLatitude ?: trail.trailRoute.startingLatitude,
+                hikeInfo.meetingLongitude ?: trail.trailRoute.startingLongitude,
+            )), LocalDateTime.now(clock))
     }
 }

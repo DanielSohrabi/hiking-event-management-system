@@ -8,9 +8,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { CreateHikeRequest, HikeManagementApi, TrailOption } from '../../api/hike-management-api.service';
+import { HikeMapComponent, MapPoint } from './hike-map';
 
 @Component({
-  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, RouterLink],
+  imports: [FormsModule, MatAutocompleteModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, RouterLink, HikeMapComponent],
   template: `
     <section class="create-page">
       <h1 class="page-heading">Create Hike</h1>
@@ -38,8 +39,27 @@ import { CreateHikeRequest, HikeManagementApi, TrailOption } from '../../api/hik
               <div class="trail-summary">
                 <strong>{{ trail.name }}</strong>
                 <p>Difficulty: {{ trail.difficulty.replaceAll('_', ' ') }} · Open season: {{ trail.openSeason }}</p>
-                <p>Meeting point: {{ trail.latitude }}, {{ trail.longitude }}</p>
+                <p>Meeting point: {{ meetingPoint()?.latitude?.toFixed(5) }}, {{ meetingPoint()?.longitude?.toFixed(5) }}</p>
                 @if (!trail.hikingPermitted) { <p role="alert">Hiking is not permitted on this trail.</p> }
+                <app-hike-map
+                  [routePoints]="trail.routePoints"
+                  [trailhead]="{ latitude: trail.latitude, longitude: trail.longitude }"
+                  [meetingPoint]="meetingPoint()"
+                  [meetingPointSelectable]="true"
+                  (meetingPointChange)="setMeetingPoint($event)"
+                />
+                <div class="form-row">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Meeting point latitude</mat-label>
+                    <input matInput type="number" name="meetingLatitude" min="-90" max="90" step="any"
+                      [(ngModel)]="model.meetingLatitude" (ngModelChange)="onMeetingCoordinatesChanged()" required />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Meeting point longitude</mat-label>
+                    <input matInput type="number" name="meetingLongitude" min="-180" max="180" step="any"
+                      [(ngModel)]="model.meetingLongitude" (ngModelChange)="onMeetingCoordinatesChanged()" required />
+                  </mat-form-field>
+                </div>
               </div>
             }
             <mat-form-field appearance="outline"><mat-label>Title</mat-label>
@@ -85,6 +105,7 @@ export class CreateHikePage {
   readonly trails = signal<TrailOption[]>([]);
   readonly search = signal('');
   readonly trailId = signal('');
+  readonly meetingPoint = signal<MapPoint | null>(null);
   trailSelection: TrailOption | null = null;
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
@@ -109,7 +130,34 @@ export class CreateHikePage {
 
   selectTrail(trail: TrailOption | null): void {
     this.trailId.set(trail?.id ?? '');
+    this.meetingPoint.set(trail ? { latitude: trail.latitude, longitude: trail.longitude } : null);
+    if (trail) {
+      this.model.meetingLatitude = trail.latitude;
+      this.model.meetingLongitude = trail.longitude;
+    } else {
+      delete this.model.meetingLatitude;
+      delete this.model.meetingLongitude;
+    }
     this.search.set('');
+  }
+
+  setMeetingPoint(point: MapPoint): void {
+    this.meetingPoint.set(point);
+    this.model.meetingLatitude = point.latitude;
+    this.model.meetingLongitude = point.longitude;
+  }
+
+  onMeetingCoordinatesChanged(): void {
+    const latitude = this.model.meetingLatitude;
+    const longitude = this.model.meetingLongitude;
+    if (
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      latitude !== undefined &&
+      longitude !== undefined
+    ) {
+      this.meetingPoint.set({ latitude, longitude });
+    }
   }
 
   loadTrails(): void {

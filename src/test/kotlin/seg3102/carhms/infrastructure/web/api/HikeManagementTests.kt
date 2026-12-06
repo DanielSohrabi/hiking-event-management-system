@@ -91,6 +91,9 @@ class HikeManagementTests {
             .andExpect(jsonPath("$[0].trailName").value(trailName))
             .andExpect(jsonPath("$[0].organizerName").value("Demo Hiker"))
             .andExpect(jsonPath("$[0].isOrganizer").value(false))
+            .andExpect(jsonPath("$[0].routePoints.length()").value(5))
+            .andExpect(jsonPath("$[0].meetingLatitude").value(45.414))
+            .andExpect(jsonPath("$[0].meetingLongitude").value(-75.522))
 
         mvc.perform(
             get("/api/hikes")
@@ -106,6 +109,15 @@ class HikeManagementTests {
         mvc.perform(get("/api/hikes").param("difficulty", "unlisted"))
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.fieldErrors[0].field").value("difficulty"))
+    }
+
+    @Test
+    fun `trail options include route points for the create hike map`() {
+        mvc.perform(
+            get("/api/manage/trails").header("Authorization", "Bearer $token"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].routePoints.length()").value(org.hamcrest.Matchers.greaterThan(1)))
     }
 
     @Test
@@ -266,6 +278,61 @@ class HikeManagementTests {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[0].id").value(id))
             .andExpect(jsonPath("$[0].trailName").value("Mer Bleue Boardwalk"))
+    }
+
+    @Test
+    fun `creates a hike with an organizer selected meeting point`() {
+        val request = payload().replace(
+            "\"capacity\":12",
+            "\"capacity\":12,\"meetingLatitude\":45.412,\"meetingLongitude\":-75.519",
+        )
+
+        val response = mvc.perform(
+            post("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request),
+        )
+            .andExpect(status().isCreated)
+            .andReturn()
+            .response
+            .contentAsString
+        val hikeId = mapper.readTree(response).path("id").asText()
+        val stored = db.queryForMap(
+            "SELECT meeting_latitude, meeting_longitude FROM hikes WHERE id=?",
+            UUID.fromString(hikeId),
+        )
+        assertEquals(45.412, (stored["meeting_latitude"] as Number).toDouble(), 0.000001)
+        assertEquals(-75.519, (stored["meeting_longitude"] as Number).toDouble(), 0.000001)
+
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(hikeId))
+            .andExpect(jsonPath("$[0].meetingLatitude").value(45.412))
+            .andExpect(jsonPath("$[0].meetingLongitude").value(-75.519))
+    }
+
+    @Test
+    fun `rejects invalid meeting point coordinates`() {
+        val request = payload().replace(
+            "\"capacity\":12",
+            "\"capacity\":12,\"meetingLatitude\":95.0,\"meetingLongitude\":-75.519",
+        )
+
+        mvc.perform(
+            post("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request),
+        )
+            .andExpect(status().isBadRequest)
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM hikes", Int::class.java))
     }
 
     @Test

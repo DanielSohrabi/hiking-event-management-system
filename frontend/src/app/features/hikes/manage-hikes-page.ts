@@ -11,6 +11,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HikeManagement, HikeManagementApi, HikeTriggerAction, ManagedHike } from '../../api/hike-management-api.service';
 import { AuthService } from '../../auth';
+import { HikeMapComponent } from './hike-map';
 import { SignedUpHikesSection } from './signed-up-hikes';
 
 @Component({
@@ -51,7 +52,7 @@ export class CancelHikeDialog {
 }
 
 @Component({
-  imports: [DatePipe, MatButtonModule, MatCardModule, MatTabsModule, NgTemplateOutlet, RouterLink, SignedUpHikesSection],
+  imports: [DatePipe, MatButtonModule, MatCardModule, MatTabsModule, NgTemplateOutlet, RouterLink, SignedUpHikesSection, HikeMapComponent],
   template: `
     <section>
       <h1 class="page-heading">{{ overview()?.administrator ? 'Manage Hikes' : 'My Hikes' }}</h1>
@@ -99,6 +100,10 @@ export class CancelHikeDialog {
                 <p>{{ hike.startDate | date:'EEE, MMM d, y · h:mm a' }} · {{ hike.durationMinutes }} minutes</p>
                 <p>{{ hike.difficulty.replaceAll('_', ' ') }} · Participants: {{ hike.capacity - hike.remainingSpots }} / {{ hike.capacity }}</p>
                 <p>Meeting point: {{ hike.latitude }}, {{ hike.longitude }}</p>
+                <app-hike-map
+                  [routePoints]="hike.routePoints"
+                  [meetingPoint]="{ latitude: hike.latitude, longitude: hike.longitude }"
+                />
                 <p>Registration deadline: {{ hike.registrationDeadline | date:'MMM d, y · h:mm a' }}</p>
                 @if (hike.cancellationReason) { <p>Cancellation reason: {{ hike.cancellationReason }}</p> }
                 @if (data.administrator) {

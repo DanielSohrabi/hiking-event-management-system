@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 export type HikeDifficulty = 'EASY' | 'MODERATE' | 'DIFFICULT' | 'MOST_DIFFICULT';
 export type HikeStatus = 'OPEN' | 'FULL' | 'CLOSED' | 'CANCELLED';
+export interface HikeMapPoint { latitude: number; longitude: number; }
 
 /** Mirrors the backend HikeResultDto returned by GET /api/hikes. */
 export interface HikeResult {
@@ -24,6 +25,9 @@ export interface HikeResult {
   isParticipating: boolean;
   userSignUpStatus?: 'CONFIRMED' | 'WAITLISTED' | null;
   userWaitlistPosition?: number | null;
+  routePoints: HikeMapPoint[];
+  meetingLatitude: number;
+  meetingLongitude: number;
 }
 
 export interface HikeFilters {

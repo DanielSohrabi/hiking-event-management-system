@@ -17,7 +17,8 @@ import java.util.UUID
 
 data class CreateHikeRequest(val title: String, val description: String, val trailId: UUID,
     val startDate: LocalDate, val startTime: LocalTime, val durationMinutes: Long,
-    val registrationDeadline: LocalDateTime, val capacity: Int)
+    val registrationDeadline: LocalDateTime, val capacity: Int,
+    val meetingLatitude: Double? = null, val meetingLongitude: Double? = null)
 data class CancelHikeRequest(val reason: String)
 
 @RestController
@@ -47,7 +48,8 @@ class HikeManagementController(private val create: CreateHike, private val cance
     fun create(@RequestBody request: CreateHikeRequest): ResponseEntity<Map<String, UUID>> =
         ResponseEntity.status(HttpStatus.CREATED).body(mapOf("id" to create.createHike(currentUser.id(),
             HikeCreateDto(request.title.trim(), request.description.trim(), request.trailId, request.startDate,
-                request.startTime, Duration.ofMinutes(request.durationMinutes), request.registrationDeadline, request.capacity))))
+                request.startTime, Duration.ofMinutes(request.durationMinutes), request.registrationDeadline, request.capacity,
+                request.meetingLatitude, request.meetingLongitude))))
 
     @PostMapping("/api/hikes/{hikeId}/signups")
     @Transactional

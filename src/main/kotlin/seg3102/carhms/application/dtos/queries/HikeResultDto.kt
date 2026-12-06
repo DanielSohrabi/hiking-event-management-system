@@ -24,4 +24,7 @@ data class HikeResultDto(
     val isParticipating: Boolean,
     val userSignUpStatus: String? = null,
     val userWaitlistPosition: Int? = null,
+    val routePoints: List<LatLngDto>,
+    val meetingLatitude: Double,
+    val meetingLongitude: Double,
 )

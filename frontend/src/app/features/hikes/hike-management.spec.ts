@@ -5,7 +5,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { NgForm } from '@angular/forms';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { CreateHikePage } from './create-hike-page';
 import { CancelHikeDialog, ManageHikesPage } from './manage-hikes-page';
 
@@ -28,8 +28,8 @@ describe('Hike management', () => {
   it('searches and selects trails in one field and clears an edited selection', async () => {
     const fixture = TestBed.createComponent(CreateHikePage);
     http.expectOne('/api/manage/trails').flush([
-      { id: 'mer-bleue', name: 'Mer Bleue Boardwalk', difficulty: 'EASY', openSeason: 'Year round', latitude: 45.4, longitude: -75.5, hikingPermitted: true },
-      { id: 'pink-lake', name: 'Pink Lake', difficulty: 'MODERATE', openSeason: 'Summer', latitude: 45.5, longitude: -75.8, hikingPermitted: true },
+      { id: 'mer-bleue', name: 'Mer Bleue Boardwalk', difficulty: 'EASY', openSeason: 'Year round', latitude: 45.4, longitude: -75.5, hikingPermitted: true, routePoints: [{ latitude: 45.4, longitude: -75.5 }, { latitude: 45.401, longitude: -75.501 }] },
+      { id: 'pink-lake', name: 'Pink Lake', difficulty: 'MODERATE', openSeason: 'Summer', latitude: 45.5, longitude: -75.8, hikingPermitted: true, routePoints: [{ latitude: 45.5, longitude: -75.8 }, { latitude: 45.501, longitude: -75.801 }] },
     ]);
     fixture.detectChanges();
     const field = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatAutocompleteHarness);
@@ -55,7 +55,7 @@ describe('Hike management', () => {
   it('requires selecting a real trail when the search has no matches', async () => {
     const fixture = TestBed.createComponent(CreateHikePage);
     http.expectOne('/api/manage/trails').flush([
-      { id: 'trail-1', name: 'Mer Bleue Boardwalk', hikingPermitted: true },
+      { id: 'trail-1', name: 'Mer Bleue Boardwalk', hikingPermitted: true, routePoints: [] },
     ]);
     fixture.detectChanges();
     const field = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatAutocompleteHarness);
@@ -67,6 +67,47 @@ describe('Hike management', () => {
     fixture.componentInstance.submit({ invalid: false } as NgForm);
     http.expectNone('/api/hikes');
     expect(fixture.componentInstance.trailId()).toBe('');
+  });
+
+  it('submits the organizer-selected meeting point with the hike', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CreateHikePage);
+    const page = fixture.componentInstance;
+    const trail = {
+      id: 'trail-1',
+      name: 'Mer Bleue Boardwalk',
+      difficulty: 'EASY',
+      openSeason: 'Year round',
+      latitude: 45.4,
+      longitude: -75.5,
+      hikingPermitted: true,
+      routePoints: [
+        { latitude: 45.4, longitude: -75.5 },
+        { latitude: 45.401, longitude: -75.501 },
+      ],
+    };
+    http.expectOne('/api/manage/trails').flush([trail]);
+    page.selectTrail(trail);
+    page.setMeetingPoint({ latitude: 45.402, longitude: -75.502 });
+    Object.assign(page.model, {
+      title: 'Boardwalk hike',
+      description: 'Meet by the south entrance',
+      startDate: '2027-01-10',
+      startTime: '10:00',
+      registrationDeadline: '2027-01-09T10:00',
+    });
+
+    page.submit({ invalid: false } as NgForm);
+
+    const request = http.expectOne('/api/hikes');
+    expect(request.request.body.meetingLatitude).toBe(45.402);
+    expect(request.request.body.meetingLongitude).toBe(-75.502);
+    request.flush({ id: 'hike-1' });
+    expect(navigate).toHaveBeenCalledWith(
+      ['/my-hikes'],
+      { queryParams: { created: 'hike-1' } },
+    );
+    navigate.mockRestore();
   });
 
   it('keeps the cancellation dialog open and reason intact on a rejected request', () => {
@@ -92,13 +133,14 @@ describe('Hike management', () => {
 
   it('preserves create form values after server validation fails', () => {
     const page = TestBed.createComponent(CreateHikePage).componentInstance;
-    http.expectOne('/api/manage/trails').flush([{ id: 'trail-1', name: 'Trail', hikingPermitted: true }]);
+    http.expectOne('/api/manage/trails').flush([{ id: 'trail-1', name: 'Trail', hikingPermitted: true, latitude: 45.4, longitude: -75.5, routePoints: [] }]);
     page.trailId.set('trail-1');
     Object.assign(page.model, { title: 'Club hike', description: 'A walk', startDate: '2027-01-10', startTime: '10:00', registrationDeadline: '2027-01-09T10:00' });
     page.submit({ invalid: false } as NgForm);
     const request = http.expectOne('/api/hikes');
     expect(request.request.body.trailId).toBe('trail-1');
     expect(request.request.body.creatorId).toBeUndefined();
+    expect(request.request.body.meetingLatitude).toBeUndefined();
     request.flush({ message: 'Outside trail season' }, { status: 400, statusText: 'Bad Request' });
     expect(page.model.title).toBe('Club hike');
     expect(page.error()).toBe('Outside trail season');
@@ -137,6 +179,7 @@ describe('Hike management', () => {
       longitude: -75.5,
       canCancel: false,
       cancellationReason: null,
+      routePoints: [],
     };
     page.runHikeTrigger(hike, 'reminders');
     const individualRequest = http.expectOne('/api/admin/triggers/send-reminders/hike-1');

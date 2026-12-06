@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import seg3102.carhms.application.dtos.queries.HikeQueryDto
 import seg3102.carhms.application.dtos.queries.HikeResultDto
+import seg3102.carhms.application.dtos.queries.LatLngDto
+import seg3102.carhms.application.services.TrailMapService
 import seg3102.carhms.domain.hikemanagement.entities.Hike
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
 import seg3102.carhms.domain.hikemanagement.entities.SignUp
@@ -51,8 +53,13 @@ class BrowseHikesImplTest {
         Mockito.`when`(hikeFacade.queryHike(query, null)).thenReturn(listOf(hike))
         val trailFacade = Mockito.mock(TrailFacade::class.java)
         Mockito.`when`(trailFacade.getTrail(trailId)).thenReturn(trail)
+        val trailMapService = Mockito.mock(TrailMapService::class.java)
+        Mockito.`when`(trailMapService.routePoints(trailId)).thenReturn(
+            listOf(LatLngDto(45.4, -75.7), LatLngDto(45.401, -75.701)),
+        )
 
-        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(organizerAccountId, query)
+        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade, trailMapService)
+            .browseHikes(organizerAccountId, query)
 
         assertEquals(
             listOf(
@@ -72,6 +79,9 @@ class BrowseHikesImplTest {
                     remainingSpots = 12,
                     isOrganizer = true,
                     isParticipating = true,
+                    routePoints = listOf(LatLngDto(45.4, -75.7), LatLngDto(45.401, -75.701)),
+                    meetingLatitude = 45.4,
+                    meetingLongitude = -75.7,
                 ),
             ),
             results,
@@ -88,8 +98,10 @@ class BrowseHikesImplTest {
         val hikeFacade = Mockito.mock(HikeFacade::class.java)
         Mockito.`when`(hikeFacade.queryHike(query, null)).thenReturn(listOf(hike))
         val trailFacade = Mockito.mock(TrailFacade::class.java)
+        val trailMapService = Mockito.mock(TrailMapService::class.java)
 
-        val result = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(null, query).single()
+        val result = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade, trailMapService)
+            .browseHikes(null, query).single()
 
         assertEquals("Unknown trail", result.trailName)
         assertEquals("Unknown organizer", result.organizerName)
@@ -105,8 +117,10 @@ class BrowseHikesImplTest {
         val hikeFacade = Mockito.mock(HikeFacade::class.java)
         Mockito.`when`(hikeFacade.queryHike(query, null)).thenReturn(null)
         val trailFacade = Mockito.mock(TrailFacade::class.java)
+        val trailMapService = Mockito.mock(TrailMapService::class.java)
 
-        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade).browseHikes(null, query)
+        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade, trailMapService)
+            .browseHikes(null, query)
 
         assertEquals(emptyList(), results)
     }

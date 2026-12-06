@@ -28,6 +28,7 @@ describe('Signed-up hikes and cancel sign-up', () => {
     signUpStatus: 'CONFIRMED',
     waitlistPosition: null,
     canCancel: true,
+    routePoints: [{ latitude: 45.414, longitude: -75.522 }, { latitude: 45.415, longitude: -75.523 }],
   };
 
   const waitlistedHike: SignedUpHike = {
@@ -42,6 +43,7 @@ describe('Signed-up hikes and cancel sign-up', () => {
     signUpStatus: 'WAITLISTED',
     waitlistPosition: 2,
     canCancel: true,
+    routePoints: [{ latitude: 45.268, longitude: -76.018 }, { latitude: 45.269, longitude: -76.019 }],
   };
 
   const closedHike: SignedUpHike = {
@@ -56,6 +58,7 @@ describe('Signed-up hikes and cancel sign-up', () => {
     signUpStatus: 'CONFIRMED',
     waitlistPosition: null,
     canCancel: false,
+    routePoints: [{ latitude: 45.49, longitude: -75.86 }, { latitude: 45.491, longitude: -75.861 }],
   };
 
   beforeEach(() => {

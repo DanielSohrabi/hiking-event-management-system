@@ -21,6 +21,12 @@ describe('hike sign-up confirmation dialog', () => {
     remainingSpots: 0,
     isOrganizer: false,
     isParticipating: false,
+    routePoints: [
+      { latitude: 45.268, longitude: -76.018 },
+      { latitude: 45.269, longitude: -76.019 },
+    ],
+    meetingLatitude: 45.268,
+    meetingLongitude: -76.018,
   };
 
   beforeEach(() => {

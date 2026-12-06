@@ -3,6 +3,7 @@ package seg3102.carhms.application.usecases.impl
 import seg3102.carhms.application.usecases.BrowseHikes
 import seg3102.carhms.application.dtos.queries.HikeQueryDto
 import seg3102.carhms.application.dtos.queries.HikeResultDto
+import seg3102.carhms.application.services.TrailMapService
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
@@ -13,6 +14,7 @@ class BrowseHikesImpl(
     private val profileFacade: ProfileFacade,
     private val hikeFacade: HikeFacade,
     private val trailFacade: TrailFacade,
+    private val trailMapService: TrailMapService,
 ) : BrowseHikes {
     override fun browseHikes(accountId: UUID?, hikeQuery: HikeQueryDto): List<HikeResultDto> {
         val hiker = accountId?.let(profileFacade::getHikerByUserAccountId)
@@ -42,6 +44,9 @@ class BrowseHikesImpl(
                     it.hikerId == hiker.id &&
                         (it.status == SignUpStatus.CONFIRMED || it.status == SignUpStatus.WAITLISTED)
                 },
+                routePoints = trailMapService.routePoints(hike.trailId),
+                meetingLatitude = hike.meetingPoint.latitude,
+                meetingLongitude = hike.meetingPoint.longitude,
             )
         }
     }

@@ -79,3 +79,7 @@ The development demo accounts can sign in at `http://localhost:4200` with passwo
 The organizer account can create hikes through the organizer UI. Use another hiker account (register with invitation code `DEV-HIKER-INVITE`) to test creating a new sign-up. SQL-seeded signups are initial fixtures and do not send emails; signups submitted through the application trigger the email flow.
 
 These are development-only credentials. The startup SQL seed is loaded automatically, so do not deploy the demo password or seeded admin account to a public environment.
+
+### Hiking map bonus
+
+Trail maps appear while creating, browsing, managing, and viewing sign-ups for hikes. Organizers can click the map, drag the meeting marker, or edit the latitude/longitude fields before creating a hike. Bundled route lines use the NCC's published trail geometry where available and schematic fallback lines for remaining demo trails; they are not intended for precise navigation. OpenStreetMap tiles require an internet connection and include map attribution.

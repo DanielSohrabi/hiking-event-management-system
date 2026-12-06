@@ -1,6 +1,7 @@
 package seg3102.carhms.application.usecases.impl
 
 import seg3102.carhms.application.services.HikeAccessService
+import seg3102.carhms.application.services.TrailMapService
 import seg3102.carhms.application.usecases.*
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
 import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
@@ -13,7 +14,8 @@ import java.util.UUID
 
 class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: TrailFacade,
                       private val profileFacade: ProfileFacade,
-                      private val access: HikeAccessService, private val clock: Clock) : ManageHikes {
+                      private val access: HikeAccessService, private val clock: Clock,
+                      private val trailMapService: TrailMapService) : ManageHikes {
     override fun overview(userId: UUID): HikeManagement {
         access.requireSignedIn(userId)
         val admin = access.isAdministrator(userId)
@@ -25,7 +27,7 @@ class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: Tr
                     hike.schedule.registrationDeadline, hike.schedule.duration.toMinutes(), hike.capacity,
                     hike.remainingSpots, hike.difficulty, hike.status.name, hike.meetingPoint.latitude,
                     hike.meetingPoint.longitude, hike.status != HikeStatus.CANCELLED && now < hike.schedule.startDate,
-                    hike.cancellation?.reason)
+                    hike.cancellation?.reason, trailMapService.routePoints(hike.trailId))
             })
     }
 
@@ -35,7 +37,8 @@ class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: Tr
         return trailFacade.getAllTrails().map { trail ->
             TrailOption(trail.id, trail.name, trail.difficulty.name,
                 "${trail.openSeason.startMonth} – ${trail.openSeason.endMonth}",
-                trail.trailRoute.startingLatitude, trail.trailRoute.startingLongitude, trail.hikingPermitted)
+                trail.trailRoute.startingLatitude, trail.trailRoute.startingLongitude, trail.hikingPermitted,
+                trailMapService.routePoints(trail.id))
         }.sortedBy { it.name }
     }
 
@@ -68,6 +71,7 @@ class ManageHikesImpl(private val hikes: HikeFacade, private val trailFacade: Tr
                 signUpStatus = signUp.status.name,
                 waitlistPosition = hike.getWaitlistPosition(signUp.id),
                 canCancel = canCancel,
+                routePoints = trailMapService.routePoints(hike.trailId),
             )
         }
     }
