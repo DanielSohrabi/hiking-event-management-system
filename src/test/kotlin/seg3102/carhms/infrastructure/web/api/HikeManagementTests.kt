@@ -412,6 +412,86 @@ class HikeManagementTests {
     }
 
     @Test
+    fun `sign-up commits and queues confirmation and full emails when smtp is unavailable`() {
+        val hikeId = create()
+        db.update("UPDATE hikes SET capacity=1 WHERE id=?", UUID.fromString(hikeId))
+        db.update("DELETE FROM email_outbox")
+        user("signup-outbox@example.test")
+        val hikerToken = login("signup-outbox@example.test")
+
+        doThrow(MailSendException("SMTP unavailable")).`when`(smtp).sendEmail(anyString(), anyString())
+
+        mvc.perform(
+            post("/api/hikes/$hikeId/signups")
+                .header("Authorization", "Bearer $hikerToken"),
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.signUpStatus").value("CONFIRMED"))
+            .andExpect(jsonPath("$.hikeStatus").value("FULL"))
+
+        assertEquals("FULL", db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)))
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        outbox.deliverPending()
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        reset(smtp)
+        outbox.deliverPending()
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+    }
+
+    @Test
+    fun `cancel sign-up promotes waitlisted hiker and queues emails when smtp is unavailable`() {
+        val body = mvc.perform(
+            post("/api/hikes").header("Authorization", "Bearer $token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload().replace("\"capacity\":12", "\"capacity\":1")),
+        ).andExpect(status().isCreated).andReturn().response.contentAsString
+        val hikeId = UUID.fromString(mapper.readTree(body).path("id").asText())
+
+        val confirmedAccount = user("confirmed@example.test")
+        val waitlistedAccount = user("waitlisted@example.test")
+        val confirmedProfile = db.queryForObject("SELECT id FROM hikers WHERE user_account_id=?", UUID::class.java, confirmedAccount)
+        val waitlistedProfile = db.queryForObject("SELECT id FROM hikers WHERE user_account_id=?", UUID::class.java, waitlistedAccount)
+        val confirmedSignUpId = UUID.randomUUID()
+        val waitlistedSignUpId = UUID.randomUUID()
+
+        db.update("UPDATE hikes SET status='FULL' WHERE id=?", hikeId)
+        db.update(
+            "INSERT INTO hike_signups (id,hike_id,hiker_id,joined_at,status) VALUES (?,?,?,CURRENT_TIMESTAMP - INTERVAL '2' MINUTE,'CONFIRMED')",
+            confirmedSignUpId, hikeId, confirmedProfile,
+        )
+        db.update(
+            "INSERT INTO hike_signups (id,hike_id,hiker_id,joined_at,status) VALUES (?,?,?,CURRENT_TIMESTAMP - INTERVAL '1' MINUTE,'WAITLISTED')",
+            waitlistedSignUpId, hikeId, waitlistedProfile,
+        )
+        db.update("DELETE FROM email_outbox")
+
+        doThrow(MailSendException("SMTP unavailable")).`when`(smtp).sendEmail(anyString(), anyString())
+        val confirmedToken = login("confirmed@example.test")
+
+        mvc.perform(
+            delete("/api/hikes/$hikeId/signups/$confirmedSignUpId")
+                .header("Authorization", "Bearer $confirmedToken"),
+        ).andExpect(status().isNoContent)
+
+        assertEquals("CANCELLED", db.queryForObject("SELECT status FROM hike_signups WHERE id=?", String::class.java, confirmedSignUpId))
+        assertEquals("CONFIRMED", db.queryForObject("SELECT status FROM hike_signups WHERE id=?", String::class.java, waitlistedSignUpId))
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        assertEquals(
+            1,
+            db.queryForObject(
+                "SELECT count(*) FROM email_outbox WHERE recipient='waitlisted@example.test' AND content LIKE '%Waitlist Promotion%'",
+                Int::class.java,
+            ),
+        )
+
+        outbox.deliverPending()
+        assertEquals(2, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+        reset(smtp)
+        outbox.deliverPending()
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+    }
+
+    @Test
     fun `administrator cancels closed hike but cannot cancel one already started`() {
         val id = create()
         user("admin@example.test", admin = true)

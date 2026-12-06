@@ -40,7 +40,7 @@ class HikeDomainEventListener(
             }
             SignUpStatus.CANCELLED -> error("A newly created sign-up cannot be cancelled")
         }
-        emailService.sendEmail(email, content)
+        sendHikeEmail(email, content)
     }
 
     @EventListener
@@ -49,7 +49,7 @@ class HikeDomainEventListener(
             "Hike ${event.hikeId} was not found for its full event"
         }
         val email = emailFor(hike.creatorId)
-        emailService.sendEmail(
+        sendHikeEmail(
             email,
             "Hike is full\nYour hike '${hike.title}' has reached its capacity."
         )
@@ -98,7 +98,7 @@ class HikeDomainEventListener(
         val hike = requireNotNull(hikeFacade.getHike(event.hikeId)) {
             "Hike ${event.hikeId} was not found for its cancellation event"
         }
-        emailService.sendEmail(
+        sendHikeEmail(
             emailFor(event.hikerId),
             "Sign-up cancelled\nYour sign-up for '${hike.title}' has been cancelled."
         )

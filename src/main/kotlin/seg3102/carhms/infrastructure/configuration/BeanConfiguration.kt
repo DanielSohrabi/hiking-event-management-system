@@ -31,6 +31,7 @@ import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImp
 import seg3102.carhms.domain.userauthentication.factories.UserAccountFactory
 import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
 import seg3102.carhms.domain.userauthentication.repositories.UserAccountRepository
+import seg3102.carhms.infrastructure.services.HikeEmailQueue
 import java.time.Clock
 
 @Configuration
@@ -98,11 +99,15 @@ class BeanConfiguration {
     @Bean
     fun notificationFacade(
         notificationFactory: NotificationFactory,
-        emailService: EmailService,
+        hikeEmailQueue: HikeEmailQueue,
         notificationRepository: NotificationRepository
     ): NotificationFacade = NotificationFacadeImpl(
         notificationFactory,
-        emailService,
+        object : EmailService {
+            override fun sendEmail(email: String, content: String) {
+                hikeEmailQueue.enqueue(email, content)
+            }
+        },
         notificationRepository
     )
 }
