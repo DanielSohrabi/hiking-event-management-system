@@ -38,6 +38,10 @@ h2 {
   font-size: 1.15rem;
 }
 
+h2.section-title {
+  margin-top: 2rem;
+}
+
 h3 {
   margin: 0 0 1rem;
   color: #173a2c;
