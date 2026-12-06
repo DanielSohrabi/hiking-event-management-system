@@ -485,7 +485,7 @@ export class RegisterPage {
       this.emergencyContactName,
       this.emergencyContactPhone,
     ];
-    const requiredTextIsPresent = requiredText.every((value) => value.trim().length > 0);
+    const requiredTextIsPresent = requiredText.every((value) => (value ?? '').trim().length > 0);
 
     return (
       form.valid === true &&
