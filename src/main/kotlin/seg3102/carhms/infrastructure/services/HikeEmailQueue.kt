@@ -4,7 +4,10 @@ import org.slf4j.LoggerFactory
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import seg3102.carhms.adapters.services.MailEmailService
-import seg3102.carhms.application.services.*
+import seg3102.carhms.application.services.CancellationNotice
+import seg3102.carhms.application.services.EmailService
+import seg3102.carhms.application.services.FailedHikeNotificationStore
+import seg3102.carhms.application.services.HikeEmailService
 import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
 import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import seg3102.carhms.infrastructure.jpa.entities.PendingEmail
@@ -13,7 +16,12 @@ import java.util.UUID
 
 /** Queued in the same transaction as the hike; delivery failures survive restarts. */
 @Component
-class HikeEmailQueue(private val pending: PendingEmailRepository, private val smtp: MailEmailService) {
+class HikeEmailQueue(
+    private val pending: PendingEmailRepository,
+    private val smtp: MailEmailService
+) : EmailService {
+    override fun sendEmail(email: String, content: String) = enqueue(email, content)
+
     fun enqueue(email: String, content: String) {
         require(email.isNotBlank()) { "Recipient email is required" }
         pending.save(PendingEmail(recipient = email, content = content))

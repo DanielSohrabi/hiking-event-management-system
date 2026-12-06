@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.*
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
@@ -16,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 import seg3102.carhms.adapters.services.MailEmailService
+import seg3102.carhms.domain.notificationsystem.facade.NotificationFacade
 import seg3102.carhms.infrastructure.services.HikeEmailQueue
 import tools.jackson.databind.json.JsonMapper
 import java.time.LocalDate
@@ -34,7 +36,9 @@ class HikeManagementTests {
     @Autowired lateinit var encoder: PasswordEncoder
     @Autowired lateinit var mapper: JsonMapper
     @Autowired lateinit var outbox: HikeEmailQueue
-    @Autowired lateinit var defaultEmail: seg3102.carhms.application.services.EmailService
+    @Autowired lateinit var notificationFacade: NotificationFacade
+    @Autowired @field:Qualifier("mailEmailService")
+    lateinit var defaultEmail: seg3102.carhms.application.services.EmailService
     @MockitoBean lateinit var smtp: MailEmailService
     lateinit var organizer: UUID
     lateinit var token: String
@@ -44,6 +48,7 @@ class HikeManagementTests {
     @BeforeEach
     fun setup() {
         db.update("DELETE FROM email_outbox")
+        db.update("DELETE FROM notifications")
         db.update("DELETE FROM hike_signups")
         db.update("DELETE FROM hikes")
         db.update("DELETE FROM hikers")
@@ -57,6 +62,24 @@ class HikeManagementTests {
         assertSame(smtp, defaultEmail)
         defaultEmail.sendEmail("hiker@example.test", "Sign-up confirmed")
         verify(smtp).sendEmail("hiker@example.test", "Sign-up confirmed")
+        assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+    }
+
+    @Test
+    fun `notification email retries after SMTP failure instead of failing synchronously`() {
+        notificationFacade.waitListPromotion(UUID.randomUUID(), "hiker@example.test", UUID.randomUUID())
+
+        verify(smtp, never()).sendEmail(anyString(), anyString())
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+
+        doThrow(MailSendException("SMTP unavailable"))
+            .`when`(smtp).sendEmail("hiker@example.test", "Waitlist Promotion\nA spot has opened up and your sign-up has been confirmed.")
+        outbox.deliverPending()
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
+
+        reset(smtp)
+        outbox.deliverPending()
+        verify(smtp).sendEmail("hiker@example.test", "Waitlist Promotion\nA spot has opened up and your sign-up has been confirmed.")
         assertEquals(0, db.queryForObject("SELECT count(*) FROM email_outbox", Int::class.java))
     }
 

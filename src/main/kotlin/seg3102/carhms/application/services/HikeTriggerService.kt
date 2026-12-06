@@ -1,5 +1,6 @@
 package seg3102.carhms.application.services
 
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import seg3102.carhms.application.usecases.CloseHike
 import seg3102.carhms.application.usecases.SendHikeReminder
@@ -82,11 +83,22 @@ class HikeTriggerService(
     }
 
     private fun runFor(hikeIds: List<UUID>, action: (UUID) -> Boolean): HikeTriggerResult {
-        val failures = hikeIds.filterNot(action)
+        val failures = hikeIds.filterNot { hikeId ->
+            try {
+                action(hikeId)
+            } catch (exception: Exception) {
+                logger.error("Hike trigger failed for {}", hikeId, exception)
+                false
+            }
+        }
         return HikeTriggerResult(
             selected = hikeIds.size,
             succeeded = hikeIds.size - failures.size,
             failedHikeIds = failures
         )
+    }
+
+    private companion object {
+        val logger = LoggerFactory.getLogger(HikeTriggerService::class.java)
     }
 }

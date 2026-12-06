@@ -155,6 +155,34 @@ class HikeTriggerServiceTest {
         assertEquals(listOf(reminderTarget.id), remindedIds)
     }
 
+    @Test
+    fun `continues processing hikes after one trigger throws`() {
+        val now = LocalDateTime.now(clock)
+        val fails = hike(registrationDeadline = now.minusMinutes(2))
+        val succeeds = hike(registrationDeadline = now.minusMinutes(1))
+        val attemptedIds = mutableListOf<UUID>()
+        val closeHike = object : CloseHike {
+            override fun closeHike(hikeId: UUID): Boolean {
+                attemptedIds.add(hikeId)
+                if (hikeId == fails.id) throw IllegalStateException("trigger failed")
+                return true
+            }
+        }
+        val service = HikeTriggerService(
+            facadeWith(listOf(fails, succeeds)),
+            closeHike,
+            reminderStub(),
+            clock
+        )
+
+        val result = service.closeEligibleHikes()
+
+        assertEquals(2, result.selected)
+        assertEquals(1, result.succeeded)
+        assertEquals(listOf(fails.id), result.failedHikeIds)
+        assertEquals(listOf(fails.id, succeeds.id), attemptedIds)
+    }
+
     private fun facadeWith(hikes: List<Hike>): HikeFacade = object : HikeFacade by unsupportedHikeFacade() {
         override fun getAllHikes(): List<Hike> = hikes
         override fun getHike(hikeId: UUID): Hike? = hikes.find { it.id == hikeId }

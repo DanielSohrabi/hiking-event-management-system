@@ -1,5 +1,6 @@
 package seg3102.carhms.infrastructure.services
 
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Component
 import seg3102.carhms.application.services.EmailService
@@ -18,6 +19,7 @@ import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 class HikeDomainEventListener(
     private val hikeFacade: HikeFacade,
     private val profileFacade: ProfileFacade,
+    @param:Qualifier("mailEmailService")
     private val emailService: EmailService,
     private val notificationFacade: NotificationFacade,
     private val hikeEmails: HikeEmailQueue? = null
@@ -61,7 +63,7 @@ class HikeDomainEventListener(
             "Hike ${event.hikeId} was not found for its closed event"
         }
         hike.confirmedSignUps().forEach { signUp ->
-            emailService.sendEmail(
+            sendHikeEmail(
                 emailFor(signUp.hikerId),
                 "Registration closed\nRegistration for '${hike.title}' is now closed."
             )

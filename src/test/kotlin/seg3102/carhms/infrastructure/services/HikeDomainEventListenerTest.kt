@@ -77,6 +77,44 @@ class HikeDomainEventListenerTest {
     }
 
     @Test
+    fun `queues registration closed emails when the retry queue is available`() {
+        val hike = testHike()
+        val hikerId = UUID.randomUUID()
+        hike.addSignUp(
+            hikerId,
+            object : SignUpFactory {
+                override fun create(
+                    hikerId: UUID,
+                    joinedAt: LocalDateTime,
+                    status: SignUpStatus
+                ) = SignUp(UUID.randomUUID(), hikerId, joinedAt, status)
+            },
+            LocalDateTime.now()
+        )
+        val profileFacade = Mockito.mock(ProfileFacade::class.java)
+        Mockito.`when`(profileFacade.getHikerEmailAddress(hikerId)).thenReturn("hiker@example.test")
+        val hikeFacade = Mockito.mock(HikeFacade::class.java)
+        Mockito.`when`(hikeFacade.getHike(hike.id)).thenReturn(hike)
+        val emailService = EmailServiceStub()
+        val emailQueue = Mockito.mock(HikeEmailQueue::class.java)
+        val listener = HikeDomainEventListener(
+            hikeFacade,
+            profileFacade,
+            emailService,
+            Mockito.mock(NotificationFacade::class.java),
+            emailQueue
+        )
+
+        listener.onHikeClosed(HikeClosed(UUID.randomUUID(), LocalDateTime.now(), hike.id))
+
+        Mockito.verify(emailQueue).enqueue(
+            "hiker@example.test",
+            "Registration closed\nRegistration for '${hike.title}' is now closed."
+        )
+        assertEquals(0, emailService.messages.size)
+    }
+
+    @Test
     fun `waitlist promotion event notifies the promoted hiker`() {
         val hike = testHike()
         val hikerId = UUID.randomUUID()
