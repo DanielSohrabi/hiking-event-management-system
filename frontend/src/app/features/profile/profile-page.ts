@@ -27,7 +27,6 @@ import { AuthService } from '../../auth';
 import { calculateAge, CANADIAN_PROVINCES, isValidPhoneNumber } from '../auth/auth-pages';
 
 type ScalarFieldKey =
-  | 'emailAddress'
   | 'firstName'
   | 'lastName'
   | 'phoneNum'
@@ -45,7 +44,6 @@ interface ScalarField {
 }
 
 const SCALAR_FIELDS: ScalarField[] = [
-  { key: 'emailAddress', label: 'Email', type: 'email', autocomplete: 'email' },
   { key: 'firstName', label: 'First name', type: 'text', autocomplete: 'given-name' },
   { key: 'lastName', label: 'Last name', type: 'text', autocomplete: 'family-name' },
   { key: 'phoneNum', label: 'Phone', type: 'tel', autocomplete: 'tel' },
@@ -70,6 +68,12 @@ const validBirthDate: ValidatorFn = (control) =>
   typeof control.value === 'string' && calculateAge(control.value) !== null
     ? null
     : { invalidDateOfBirth: true };
+
+const validProvince: ValidatorFn = (control) =>
+  typeof control.value === 'string' &&
+  (CANADIAN_PROVINCES as readonly string[]).includes(control.value.trim())
+    ? null
+    : { invalidProvince: true };
 
 const validCertDates: ValidatorFn = (group) => {
   const issue = group.get('issueDate')?.value;
@@ -126,7 +130,7 @@ export class HikerProfilePage {
     homeAddress: this.fb.group({
       street: ['', [nonBlank]],
       city: ['', [nonBlank]],
-      province: ['', [nonBlank]],
+      province: ['', [nonBlank, validProvince]],
       postalCode: ['', [nonBlank]],
     }),
     dateOfBirth: ['', [nonBlank, validBirthDate]],
