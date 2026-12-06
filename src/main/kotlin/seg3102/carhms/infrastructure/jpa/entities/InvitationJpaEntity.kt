@@ -10,5 +10,6 @@ import java.util.UUID
 @Table(name = "invitations")
 class InvitationJpaEntity(
     @Id var id: UUID,
-    @Column(name = "invitation_code", nullable = false, unique = true) var invitationCode: String
+    @Column(name = "invitation_code", nullable = false, unique = true) var invitationCode: String,
+    @Column(name = "is_active", nullable = false) var isActive: Boolean = true
 )

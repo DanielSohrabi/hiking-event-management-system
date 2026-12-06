@@ -5,6 +5,7 @@ import seg3102.carhms.contracts.testStubs.HikeFixture
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.*
 import seg3102.carhms.domain.hikemanagement.entities.*
+import seg3102.carhms.domain.hikemanagement.events.HikeClosed
 import seg3102.carhms.domain.hikemanagement.valueobjects.*
 import seg3102.carhms.application.dtos.queries.OrganizerLevel
 import seg3102.carhms.domain.trail.valueobjects.Season
@@ -55,5 +56,18 @@ class HikeBoundaryTest {
         val f = HikeFixture(); f.existing()
         assertThrows(IllegalArgumentException::class.java) { f.hike.cancel(f.actor, "Storm", f.hike.schedule.startDate) }
         assertEquals(HikeStatus.FULL, f.hike.status)
+    }
+
+    @Test fun `closing a hike records the actor and rejects cancelled hikes`() {
+        val f = HikeFixture()
+        val hike = f.existing()
+        val actorId = UUID.randomUUID()
+
+        assertTrue(f.facade.closeHike(hike.id, actorId))
+        assertEquals(actorId, f.emitter.events.filterIsInstance<HikeClosed>().single().actorId)
+
+        hike.status = HikeStatus.CANCELLED
+        assertThrows(IllegalArgumentException::class.java) { hike.closeHike() }
+        assertEquals(HikeStatus.CANCELLED, hike.status)
     }
 }

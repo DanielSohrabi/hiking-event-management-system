@@ -7,6 +7,7 @@ import java.util.UUID
 
 interface UserAccountFacade {
     fun getInvitationByCode(invitationCode: String): Invitation?
+    fun deactivateInvitation(invitation: Invitation)
     fun getUserByEmail(email: String): UserAccount?
     fun getUserById(id: UUID): UserAccount?
     fun registerAccount(email: String, password: String, role: Role): UUID

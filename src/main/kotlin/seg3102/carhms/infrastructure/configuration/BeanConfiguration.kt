@@ -3,7 +3,6 @@ package seg3102.carhms.infrastructure.configuration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import seg3102.carhms.application.services.DomainEventEmitter
-import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.TokenRevocationService
 import seg3102.carhms.application.usecases.CancelSignUp
 import seg3102.carhms.application.usecases.RegisterHiker
@@ -99,15 +98,11 @@ class BeanConfiguration {
     @Bean
     fun notificationFacade(
         notificationFactory: NotificationFactory,
-        hikeEmailQueue: HikeEmailQueue,
+        emailQueue: HikeEmailQueue,
         notificationRepository: NotificationRepository
     ): NotificationFacade = NotificationFacadeImpl(
         notificationFactory,
-        object : EmailService {
-            override fun sendEmail(email: String, content: String) {
-                hikeEmailQueue.enqueue(email, content)
-            }
-        },
+        emailQueue,
         notificationRepository
     )
 }

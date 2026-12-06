@@ -11,13 +11,16 @@ import seg3102.carhms.domain.hikemanagement.repositories.HikeRepository
 import seg3102.carhms.domain.trail.entities.DifficultyLevel
 import seg3102.carhms.infrastructure.jpa.dao.HikeJpaRepository
 import seg3102.carhms.infrastructure.jpa.dao.TrailJpaRepository
+import java.time.Clock
+import java.time.LocalDateTime
 import java.util.UUID
 
 @Component
 class HikeJpaAdapter(
     private val hikeRepository: HikeJpaRepository,
     private val trailRepository: TrailJpaRepository,
-    private val hikeJpaConverter: HikeJpaConverter
+    private val hikeJpaConverter: HikeJpaConverter,
+    private val clock: Clock
 ) : HikeRepository {
 
     @Transactional(readOnly = true)
@@ -53,11 +56,14 @@ class HikeJpaAdapter(
         hikeRepository.save(hikeJpaConverter.toJpa(hike))
     }
 
-    private fun browsable(skillLevel: SkillLevel?): List<Hike> =
-        hikeRepository.findAllByOrderByStartDateAsc()
+    private fun browsable(skillLevel: SkillLevel?): List<Hike> {
+        val now = LocalDateTime.now(clock)
+        return hikeRepository.findAllByOrderByStartDateAsc()
             .map { hikeJpaConverter.toModel(it) }
             .filter { it.status == HikeStatus.OPEN || it.status == HikeStatus.FULL }
+            .filter { it.schedule.registrationDeadline.isAfter(now) }
             .filter { skillLevel == null || (difficultyOrdinal(it) ?: 0) <= skillLevel.ordinal + 1 }
+    }
 
     private fun difficultyOrdinal(hike: Hike): Int? =
         runCatching { DifficultyLevel.valueOf(hike.difficulty.trim().uppercase()).ordinal }.getOrNull()

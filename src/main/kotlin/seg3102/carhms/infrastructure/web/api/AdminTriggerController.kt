@@ -11,15 +11,16 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/admin/triggers")
 class AdminTriggerController(
-    private val hikeTriggerService: HikeTriggerService
+    private val hikeTriggerService: HikeTriggerService,
+    private val currentUser: CurrentUser
 ) {
 
     @PostMapping("/close-hikes")
-    fun closeHikes(): HikeTriggerResult = hikeTriggerService.closeHikesNow()
+    fun closeHikes(): HikeTriggerResult = hikeTriggerService.closeHikesNow(currentUser.id())
 
     @PostMapping("/close-hikes/{hikeId}")
     fun closeHike(@PathVariable hikeId: UUID): HikeTriggerResult =
-        hikeTriggerService.closeHikeNow(hikeId)
+        hikeTriggerService.closeHikeNow(hikeId, currentUser.id())
 
     @PostMapping("/send-reminders")
     fun sendReminders(): HikeTriggerResult = hikeTriggerService.sendRemindersNow()

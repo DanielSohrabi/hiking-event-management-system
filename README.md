@@ -20,6 +20,8 @@ docker run --rm -p 1025:1025 -p 8025:8025 axllent/mailpit
 
 Mailpit's inbox is available at `http://localhost:8025`. Override the SMTP host and port with `MAIL_HOST` and `MAIL_PORT`; credentials and sender address can be set with `MAIL_USERNAME`, `MAIL_PASSWORD`, and `MAIL_FROM`.
 
+Hike-closure and reminder notifications are queued before SMTP delivery and retried every five seconds when delivery fails.
+
 Startup loads missing trails from `src/main/resources/data/ncc-trails.json` through `TrailRepository`. Set `NCC_TRAILS_RESOURCE` to use another Spring resource location. Additional trail names and difficulty ratings follow the [NCC's Gatineau Park hiking page](https://ncc-ccn.gc.ca/places/hiking-and-walking-gatineau-park); trailhead coordinates in the bundled list are approximate reference points, not an official NCC geospatial export.
 
 Run the PostgreSQL, Mailpit, and backend stack with Docker Compose:

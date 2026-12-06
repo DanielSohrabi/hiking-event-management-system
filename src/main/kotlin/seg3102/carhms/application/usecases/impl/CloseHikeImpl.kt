@@ -8,7 +8,7 @@ class CloseHikeImpl(
     private val hikeFacade: HikeFacade
 ) : CloseHike {
 
-    override fun closeHike(hikeId: UUID): Boolean {
-        return hikeFacade.closeHike(hikeId)
+    override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
+        return hikeFacade.closeHike(hikeId, actorId)
     }
 }
