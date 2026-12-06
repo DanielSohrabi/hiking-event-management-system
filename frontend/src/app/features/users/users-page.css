@@ -1,0 +1,141 @@
+.eyebrow {
+  margin: 0 0 0.75rem;
+  color: #397455;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.filter-card,
+.table-card,
+.empty-state {
+  border: 1px solid #e3e8e4;
+}
+
+.filter-card {
+  margin-bottom: 1.5rem;
+}
+
+mat-card-content {
+  padding: 1.5rem !important;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.4fr) repeat(2, minmax(11rem, 1fr));
+  gap: 0 1rem;
+}
+
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 1.5rem 0 1rem;
+}
+
+.results-heading h2 {
+  margin: 0;
+  color: #173a2c;
+  font-size: 1.35rem;
+}
+
+.results-heading span {
+  color: #617168;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.users-table th,
+.users-table td {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid #e3e8e4;
+  vertical-align: middle;
+}
+
+.users-table th {
+  background: #f5f8f5;
+  color: #173a2c;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.users-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.users-table tbody tr:hover {
+  background: #fbfcfa;
+}
+
+.name-cell {
+  font-weight: 600;
+  color: #173a2c;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #658370;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-badge--active {
+  border-color: #397455;
+  background: #edf7ef;
+  color: #28573d;
+}
+
+.status-badge--expired {
+  border-color: #c7862b;
+  background: #fff8e9;
+  color: #68460f;
+}
+
+.status-badge--suspended {
+  border-color: #a32d25;
+  background: #fff1f0;
+  color: #9c2525;
+}
+
+.error-banner {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #a32d25;
+  background: #fff1f0;
+  color: #9c2525;
+}
+
+.error-banner p {
+  margin: 0 0 0.5rem;
+}
+
+.empty-state {
+  text-align: center;
+}
+
+.empty-state h3 {
+  margin: 0 0 0.5rem;
+  color: #173a2c;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #617168;
+}
+
+@media (max-width: 700px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
