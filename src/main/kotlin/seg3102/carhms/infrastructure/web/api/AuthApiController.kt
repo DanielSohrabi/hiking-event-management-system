@@ -20,6 +20,7 @@ import seg3102.carhms.infrastructure.security.UserDetailsImpl
 import seg3102.carhms.infrastructure.security.UserDetailsServiceImpl
 import seg3102.carhms.infrastructure.security.jwt.JwtService
 import java.time.LocalDate
+import java.time.Period
 
 data class LoginRequest(
     val email: String,
@@ -88,26 +89,55 @@ class AuthApiController(
     @Transactional
     fun register(@RequestBody request: RegisterHikerRequest): ResponseEntity<AuthResponse> {
         val normalizedEmail = request.email.trim().lowercase()
+        val invitationCode = request.invitationCode.trim()
+        val firstName = request.firstName.trim()
+        val lastName = request.lastName.trim()
+        val phoneNumber = request.phoneNumber.trim()
+        val street = request.homeAddress.street.trim()
+        val city = request.homeAddress.city.trim()
+        val province = request.homeAddress.province.trim()
+        val postalCode = request.homeAddress.postalCode.trim()
+        val emergencyContactName = request.emergencyContactName.trim()
+        val emergencyContactPhone = request.emergencyContactPhone.trim()
+        val legalGuardianName = request.legalGuardianName?.trim()?.takeIf { it.isNotEmpty() }
+
+        require(normalizedEmail.isNotEmpty() && normalizedEmail.contains('@')) { "Valid email address is required" }
+        require(invitationCode.isNotEmpty()) { "Invitation code is required" }
+        require(request.password.length >= 8) { "Password must be at least 8 characters" }
+        require(firstName.isNotEmpty()) { "First name is required" }
+        require(lastName.isNotEmpty()) { "Last name is required" }
+        require(phoneNumber.isNotEmpty()) { "Phone number is required" }
+        require(street.isNotEmpty()) { "Street is required" }
+        require(city.isNotEmpty()) { "City is required" }
+        require(province.isNotEmpty()) { "Province is required" }
+        require(postalCode.isNotEmpty()) { "Postal code is required" }
         val dateOfBirth = LocalDate.parse(request.dateOfBirth)
+        val today = LocalDate.now()
+        require(!dateOfBirth.isAfter(today)) { "Date of birth cannot be in the future" }
+        if (Period.between(dateOfBirth, today).years < 18) {
+            require(!legalGuardianName.isNullOrBlank()) { "Legal guardian name is required for hikers under 18" }
+        }
+        require(emergencyContactName.isNotEmpty()) { "Emergency contact name is required" }
+        require(emergencyContactPhone.isNotEmpty()) { "Emergency contact phone is required" }
 
         val dto = HikerCreateDto(
             email = normalizedEmail,
-            invitationCode = request.invitationCode.trim(),
+            invitationCode = invitationCode,
             password = request.password,
-            firstname = request.firstName.trim(),
-            lastname = request.lastName.trim(),
-            phoneNumber = request.phoneNumber.trim(),
+            firstname = firstName,
+            lastname = lastName,
+            phoneNumber = phoneNumber,
             homeAddress = AddressCreateDto(
-                street = request.homeAddress.street.trim(),
-                city = request.homeAddress.city.trim(),
-                province = request.homeAddress.province.trim(),
-                postalCode = request.homeAddress.postalCode.trim(),
+                street = street,
+                city = city,
+                province = province,
+                postalCode = postalCode,
             ),
             dateOfBirth = dateOfBirth,
-            emergencyContactName = request.emergencyContactName.trim(),
-            emergencyContactPhone = request.emergencyContactPhone.trim(),
+            emergencyContactName = emergencyContactName,
+            emergencyContactPhone = emergencyContactPhone,
             skillLevel = request.skillLevel,
-            legalGuardianName = request.legalGuardianName?.trim(),
+            legalGuardianName = legalGuardianName,
         )
 
         registerHiker.registerHiker(dto)
