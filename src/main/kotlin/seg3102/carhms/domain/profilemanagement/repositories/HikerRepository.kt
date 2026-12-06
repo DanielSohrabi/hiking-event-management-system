@@ -5,6 +5,7 @@ import java.util.UUID
 
 interface HikerRepository {
     fun findByUserAccountId(userId: UUID): Hiker? = null
+    fun findAll(): List<Hiker> = emptyList()
     fun find(hikerId: UUID): Hiker?
     fun save(hiker: Hiker)
     fun add(hiker: Hiker)

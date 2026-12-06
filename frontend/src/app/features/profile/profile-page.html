@@ -1,0 +1,428 @@
+<section class="profile-page">
+  @if (loading()) {
+    <p role="status" aria-live="polite">Loading profile…</p>
+  } @else if (loadError()) {
+    <div class="error-banner" role="alert">
+      <p>{{ loadError() }}</p>
+      <button mat-button type="button" (click)="loadProfile()">Try again</button>
+    </div>
+  } @else if (profile(); as currentProfile) {
+    <p class="eyebrow">{{ isAdmin() ? 'Administrator · Hiker Profile' : 'Your account' }}</p>
+    <h1 class="page-heading">
+      {{ isAdmin() ? currentProfile.firstName + ' ' + currentProfile.lastName : 'My Profile' }}
+    </h1>
+    <p class="page-intro">
+      {{
+        isAdmin()
+          ? 'Review and manage personal details, membership status, and leader certification.'
+          : 'Keep your contact details and emergency information up to date.'
+      }}
+    </p>
+
+    <mat-card class="profile-card">
+      <mat-card-content>
+        <h2>Personal Details</h2>
+
+        @if (personalError()) {
+          <p class="error-banner" role="alert">{{ personalError() }}</p>
+        }
+        @if (personalSuccess()) {
+          <p class="success-banner" role="status">{{ personalSuccess() }}</p>
+        }
+
+        <form [formGroup]="personalForm" (ngSubmit)="savePersonalChanges()" novalidate>
+          <div class="form-grid">
+            @for (field of scalarFields; track field.key) {
+              <div class="field-item">
+                <span class="field-label">
+                  {{ field.label }}
+                  @if (isEditing(field.key) || isModified(field.key)) {
+                    <span class="modified-badge">modified</span>
+                  }
+                </span>
+
+                @if (isEditing(field.key)) {
+                  <div class="field-box field-box--modified">
+                    <mat-form-field appearance="outline" class="full-width">
+                      <mat-label>{{ field.label }}</mat-label>
+                      <input
+                        matInput
+                        [type]="field.type"
+                        [name]="field.key"
+                        [attr.autocomplete]="field.autocomplete ?? null"
+                        [max]="field.type === 'date' ? today : null"
+                        [formControl]="scalarControl(field.key)"
+                      />
+                      @if (scalarControl(field.key).invalid) {
+                        <mat-error>{{ scalarErrorText(field.key) }}</mat-error>
+                      }
+                    </mat-form-field>
+                  </div>
+                  <div class="field-actions">
+                    <button
+                      mat-flat-button
+                      color="primary"
+                      type="button"
+                      [disabled]="savingPersonal() || scalarControl(field.key).invalid"
+                      (click)="acceptEdit(field.key)"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      mat-button
+                      type="button"
+                      [disabled]="savingPersonal()"
+                      (click)="cancelEdit(field.key)"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                } @else {
+                  <div class="field-box" [class.field-box--modified]="isModified(field.key)">
+                    {{ displayScalar(field.key) }}
+                  </div>
+                  <div class="field-actions">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="savingPersonal()"
+                      [attr.aria-label]="'Edit ' + field.label"
+                      (click)="startEdit(field.key)"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="field-item">
+              <span class="field-label">
+                Skill level
+                @if (isEditing('skillLevel') || isModified('skillLevel')) {
+                  <span class="modified-badge">modified</span>
+                }
+              </span>
+
+              @if (isEditing('skillLevel')) {
+                <div class="field-box field-box--modified">
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Skill level</mat-label>
+                    <mat-select formControlName="skillLevel" name="skillLevel">
+                      @for (level of skillLevels; track level) {
+                        <mat-option [value]="level">{{ formatEnumLabel(level) }}</mat-option>
+                      }
+                    </mat-select>
+                    <mat-error>Select a skill level.</mat-error>
+                  </mat-form-field>
+                </div>
+                <div class="field-actions">
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    [disabled]="savingPersonal() || personalForm.controls.skillLevel.invalid"
+                    (click)="acceptEdit('skillLevel')"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="savingPersonal()"
+                    (click)="cancelEdit('skillLevel')"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <div class="field-box" [class.field-box--modified]="isModified('skillLevel')">
+                  {{ formatEnumLabel(personalForm.controls.skillLevel.value) }}
+                </div>
+                <div class="field-actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="savingPersonal()"
+                    aria-label="Edit Skill level"
+                    (click)="startEdit('skillLevel')"
+                  >
+                    Edit
+                  </button>
+                </div>
+              }
+            </div>
+
+            <div class="field-item field-item--full">
+              <span class="field-label">
+                Home address
+                @if (isEditing('homeAddress') || isModified('homeAddress')) {
+                  <span class="modified-badge">modified</span>
+                }
+              </span>
+
+              @if (isEditing('homeAddress')) {
+                <div class="field-box field-box--modified form-grid" formGroupName="homeAddress">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Street</mat-label>
+                    <input
+                      matInput
+                      name="street"
+                      autocomplete="street-address"
+                      formControlName="street"
+                    />
+                    <mat-error>Street is required.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>City</mat-label>
+                    <input
+                      matInput
+                      name="city"
+                      autocomplete="address-level2"
+                      formControlName="city"
+                    />
+                    <mat-error>City is required.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Province</mat-label>
+                    <input
+                      matInput
+                      name="province"
+                      autocomplete="address-level1"
+                      formControlName="province"
+                      (input)="filterProvinces($event)"
+                      [matAutocomplete]="provinceOptions"
+                    />
+                    <mat-autocomplete #provinceOptions="matAutocomplete">
+                      @for (province of filteredProvinces; track province) {
+                        <mat-option [value]="province">{{ province }}</mat-option>
+                      }
+                    </mat-autocomplete>
+                    <mat-error>Province is required.</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Postal code</mat-label>
+                    <input
+                      matInput
+                      name="postalCode"
+                      autocomplete="postal-code"
+                      formControlName="postalCode"
+                    />
+                    <mat-error>Postal code is required.</mat-error>
+                  </mat-form-field>
+                </div>
+                <div class="field-actions">
+                  <button
+                    mat-flat-button
+                    color="primary"
+                    type="button"
+                    [disabled]="savingPersonal() || personalForm.controls.homeAddress.invalid"
+                    (click)="acceptEdit('homeAddress')"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    mat-button
+                    type="button"
+                    [disabled]="savingPersonal()"
+                    (click)="cancelEdit('homeAddress')"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              } @else {
+                <div class="field-box" [class.field-box--modified]="isModified('homeAddress')">
+                  {{ formatAddress(personalForm.controls.homeAddress.getRawValue()) }}
+                </div>
+                <div class="field-actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="savingPersonal()"
+                    aria-label="Edit Home address"
+                    (click)="startEdit('homeAddress')"
+                  >
+                    Edit
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (currentProfile.legalGuardianName) {
+            <p class="muted-copy">
+              Legal guardian on file: <strong>{{ currentProfile.legalGuardianName }}</strong>
+            </p>
+          }
+
+          @if (editingField() !== null) {
+            <p class="muted-copy">Accept or cancel the active field edit before saving changes.</p>
+          }
+
+          <div class="form-actions personal-save-bar">
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="
+                savingPersonal() ||
+                editingField() !== null ||
+                !hasStagedChanges() ||
+                personalForm.invalid
+              "
+            >
+              {{ savingPersonal() ? 'Saving…' : 'Save Changes' }}
+            </button>
+            <button
+              mat-button
+              type="button"
+              [disabled]="savingPersonal() || (editingField() === null && !hasStagedChanges())"
+              (click)="discardAllPersonalChanges()"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <h2 class="section-title">Membership &amp; Certification</h2>
+
+    @if (!isAdmin()) {
+      <mat-card class="profile-card">
+        <mat-card-content>
+          <dl class="detail-grid">
+            <dt>Membership status</dt>
+            <dd>
+              <span [class]="statusBadgeClass(currentProfile.membershipStatus)">
+                {{ formatEnumLabel(currentProfile.membershipStatus) }}
+              </span>
+            </dd>
+            <dt>Certificate number</dt>
+            <dd>{{ currentProfile.certification?.certificateNumber ?? 'Not on file' }}</dd>
+            <dt>Issue date</dt>
+            <dd>
+              {{
+                currentProfile.certification
+                  ? formatDisplayDate(currentProfile.certification.issueDate)
+                  : '—'
+              }}
+            </dd>
+            <dt>Expiry date</dt>
+            <dd>
+              {{
+                currentProfile.certification
+                  ? formatDisplayDate(currentProfile.certification.expiryDate)
+                  : '—'
+              }}
+            </dd>
+            <dt>Organizer level</dt>
+            <dd>
+              {{ currentProfile.organizerLevel ? formatEnumLabel(currentProfile.organizerLevel) : '—' }}
+            </dd>
+          </dl>
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      <div class="admin-grid">
+        <mat-card class="section-card">
+          <mat-card-content>
+            <h3>Update Membership Status</h3>
+            <p class="current-meta">
+              Current status:
+              <span [class]="statusBadgeClass(currentProfile.membershipStatus)">
+                {{ formatEnumLabel(currentProfile.membershipStatus) }}
+              </span>
+            </p>
+            @if (statusError()) {
+              <p class="error-banner" role="alert">{{ statusError() }}</p>
+            }
+            @if (statusSuccess()) {
+              <p class="success-banner" role="status">{{ statusSuccess() }}</p>
+            }
+            <form [formGroup]="statusForm" (ngSubmit)="updateMembershipStatus()" novalidate>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Membership status</mat-label>
+                <mat-select formControlName="status" name="adminMembershipStatus">
+                  @for (status of membershipStatuses; track status) {
+                    <mat-option [value]="status">{{ formatEnumLabel(status) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <div class="form-actions">
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="submit"
+                  [disabled]="
+                    savingStatus() ||
+                    statusForm.invalid ||
+                    statusForm.controls.status.value === currentProfile.membershipStatus
+                  "
+                >
+                  {{ savingStatus() ? 'Updating…' : 'Update Status' }}
+                </button>
+              </div>
+            </form>
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="section-card">
+          <mat-card-content>
+            <h3>Record Leader Certification</h3>
+            @if (certError()) {
+              <p class="error-banner" role="alert">{{ certError() }}</p>
+            }
+            @if (certSuccess()) {
+              <p class="success-banner" role="status">{{ certSuccess() }}</p>
+            }
+            <form [formGroup]="certForm" (ngSubmit)="recordCertification()" novalidate>
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Certificate number</mat-label>
+                <input matInput formControlName="certificateNumber" name="certificateNumber" />
+                <mat-error>Certificate number is required.</mat-error>
+              </mat-form-field>
+              <div class="form-grid">
+                <mat-form-field appearance="outline">
+                  <mat-label>Issue date</mat-label>
+                  <input matInput type="date" formControlName="issueDate" name="issueDate" />
+                  <mat-error>Issue date is required.</mat-error>
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Expiry date</mat-label>
+                  <input matInput type="date" formControlName="expiryDate" name="expiryDate" />
+                  <mat-error>Expiry date is required.</mat-error>
+                </mat-form-field>
+              </div>
+              @if (
+                certForm.hasError('invalidDateRange') &&
+                (certForm.controls.issueDate.touched || certForm.controls.expiryDate.touched)
+              ) {
+                <p class="date-range-error" role="alert">Expiry date must be after issue date.</p>
+              }
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Organizer level</mat-label>
+                <mat-select formControlName="organizerLevel" name="organizerLevel">
+                  @for (level of organizerLevels; track level) {
+                    <mat-option [value]="level">{{ formatEnumLabel(level) }}</mat-option>
+                  }
+                </mat-select>
+                <mat-error>Select an organizer level.</mat-error>
+              </mat-form-field>
+              <div class="form-actions">
+                <button
+                  mat-flat-button
+                  color="primary"
+                  type="submit"
+                  [disabled]="savingCert() || certForm.invalid"
+                >
+                  {{ savingCert() ? 'Recording…' : 'Record Certification' }}
+                </button>
+              </div>
+            </form>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    }
+  }
+</section>

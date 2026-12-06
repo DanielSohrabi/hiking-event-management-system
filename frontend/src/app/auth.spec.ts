@@ -1,8 +1,9 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { AuthApiService, AuthResponse, RegisterHikerRequest } from './api/auth-api.service';
-import { AuthService, authInterceptor } from './auth';
+import { AuthService, adminRoleGuard, authInterceptor, hikerRoleGuard } from './auth';
 
 describe('authentication API and session', () => {
   let api: AuthApiService;
@@ -14,6 +15,7 @@ describe('authentication API and session', () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         AuthApiService,
         AuthService,
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -69,6 +71,21 @@ describe('authentication API and session', () => {
     expect(sessionStorage.getItem('pathfinder-auth')).toBeNull();
   });
 
+  it('calls the authenticated logout endpoint before the session is cleared', () => {
+    auth.setSession({
+      token: 'active-jwt',
+      userId: 'user-123',
+      email: 'hiker@example.com',
+      role: 'ROLE_HIKER',
+    });
+
+    api.logout().subscribe();
+    const request = httpTesting.expectOne('/api/auth/logout');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer active-jwt');
+    request.flush(null);
+  });
+
   it('sends registration fields using the backend request shape', () => {
     const requestBody: RegisterHikerRequest = {
       email: 'new-hiker@example.com',
@@ -95,5 +112,35 @@ describe('authentication API and session', () => {
       email: requestBody.email,
       role: 'ROLE_HIKER',
     });
+  });
+
+  it('restricts profile routes by role via hikerRoleGuard and adminRoleGuard', () => {
+    const router = TestBed.inject(Router);
+    const dummyRoute = {} as ActivatedRouteSnapshot;
+    const dummyState = { url: '/profile/hiker-2' } as RouterStateSnapshot;
+
+    auth.setSession({
+      token: 'hiker-jwt',
+      userId: 'user-1',
+      email: 'hiker@example.com',
+      role: 'ROLE_HIKER',
+    });
+
+    expect(TestBed.runInInjectionContext(() => hikerRoleGuard(dummyRoute, dummyState))).toBe(true);
+    const hikerToAdminRoute = TestBed.runInInjectionContext(() => adminRoleGuard(dummyRoute, dummyState));
+    expect(hikerToAdminRoute instanceof UrlTree).toBe(true);
+    expect(router.serializeUrl(hikerToAdminRoute as UrlTree)).toBe('/hikes');
+
+    auth.setSession({
+      token: 'admin-jwt',
+      userId: 'admin-1',
+      email: 'admin@example.com',
+      role: 'ROLE_ADMIN',
+    });
+
+    expect(TestBed.runInInjectionContext(() => adminRoleGuard(dummyRoute, dummyState))).toBe(true);
+    const adminToHikerRoute = TestBed.runInInjectionContext(() => hikerRoleGuard(dummyRoute, dummyState));
+    expect(adminToHikerRoute instanceof UrlTree).toBe(true);
+    expect(router.serializeUrl(adminToHikerRoute as UrlTree)).toBe('/hikes');
   });
 });

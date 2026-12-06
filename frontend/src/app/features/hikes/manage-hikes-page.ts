@@ -8,7 +8,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { HikeManagement, HikeManagementApi, ManagedHike } from '../../api/hike-management-api.service';
+import { HikeManagement, HikeManagementApi, HikeTriggerAction, ManagedHike } from '../../api/hike-management-api.service';
 
 @Component({
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
@@ -28,7 +28,7 @@ import { HikeManagement, HikeManagementApi, ManagedHike } from '../../api/hike-m
   `,
 })
 export class CancelHikeDialog {
-  readonly hike = inject<ManagedHike>(MAT_DIALOG_DATA);
+  readonly hike = inject<Pick<ManagedHike, 'id' | 'title'>>(MAT_DIALOG_DATA);
   readonly dialog = inject(MatDialogRef<CancelHikeDialog>);
   private readonly api = inject(HikeManagementApi);
   readonly saving = signal(false);
@@ -55,6 +55,24 @@ export class CancelHikeDialog {
       <p class="page-intro">{{ overview()?.administrator ? 'Review and cancel club hikes.' : 'Manage the hikes you organize.' }}</p>
       @if (notice()) { <p class="success-banner" role="status">{{ notice() }}</p> }
       @if (error()) { <p class="error-banner" role="alert">{{ error() }}</p><button mat-button (click)="load()">Retry</button> }
+      @if (overview()?.administrator) {
+        <mat-card class="system-actions">
+          <mat-card-content>
+            <h2>System Actions</h2>
+            <p>Run scheduled hike actions now for testing or operational recovery.</p>
+            <div class="form-actions">
+              <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('close')">
+                {{ triggering() === 'close' ? 'Closing hikes…' : 'Close all hikes now' }}
+              </button>
+              <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runTrigger('reminders')">
+                {{ triggering() === 'reminders' ? 'Sending reminders…' : 'Send reminder to all' }}
+              </button>
+            </div>
+            @if (triggerMessage()) { <p role="status">{{ triggerMessage() }}</p> }
+            @if (triggerError()) { <p class="error-banner" role="alert">{{ triggerError() }}</p> }
+          </mat-card-content>
+        </mat-card>
+      }
       @if (overview()?.canCreate) { <a mat-flat-button routerLink="/create-hike">Create Hike</a> }
       <h2>{{ overview()?.administrator ? 'All Hikes' : 'Organized Hikes' }}</h2>
       @if (loading()) { <p role="status">Loading hikes…</p> }
@@ -70,6 +88,18 @@ export class CancelHikeDialog {
               <p>Meeting point: {{ hike.latitude }}, {{ hike.longitude }}</p>
               <p>Registration deadline: {{ hike.registrationDeadline | date:'MMM d, y · h:mm a' }}</p>
               @if (hike.cancellationReason) { <p>Cancellation reason: {{ hike.cancellationReason }}</p> }
+              @if (data.administrator) {
+                <div class="form-actions">
+                  <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'close')">
+                    {{ hikeTriggering()[hike.id] === 'close' ? 'Closing…' : 'Close this hike' }}
+                  </button>
+                  <button mat-stroked-button [disabled]="triggering() !== null || anyHikeTriggerPending()" (click)="runHikeTrigger(hike, 'reminders')">
+                    {{ hikeTriggering()[hike.id] === 'reminders' ? 'Sending…' : 'Send reminder' }}
+                  </button>
+                </div>
+                @if (hikeTriggerMessages()[hike.id]) { <p role="status">{{ hikeTriggerMessages()[hike.id] }}</p> }
+                @if (hikeTriggerErrors()[hike.id]) { <p class="error-banner" role="alert">{{ hikeTriggerErrors()[hike.id] }}</p> }
+              }
               <button mat-button [disabled]="!hike.canCancel" (click)="cancel(hike)">Cancel Hike</button>
             </mat-card-content></mat-card>
           } @empty { <p>No organized hikes yet.</p> }
@@ -86,6 +116,12 @@ export class ManageHikesPage {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly notice = signal(inject(ActivatedRoute).snapshot.queryParamMap.has('created') ? 'Hike created successfully.' : '');
+  readonly triggering = signal<HikeTriggerAction | null>(null);
+  readonly triggerMessage = signal('');
+  readonly triggerError = signal('');
+  readonly hikeTriggering = signal<Record<string, HikeTriggerAction | null>>({});
+  readonly hikeTriggerMessages = signal<Record<string, string>>({});
+  readonly hikeTriggerErrors = signal<Record<string, string>>({});
   constructor() { this.load(); }
   load(): void {
     this.loading.set(true); this.error.set('');
@@ -97,6 +133,73 @@ export class ManageHikesPage {
   cancel(hike: ManagedHike): void {
     this.dialogs.open(CancelHikeDialog, { data: hike, width: '460px' }).afterClosed().subscribe((cancelled) => {
       if (cancelled) { this.notice.set('Hike cancelled. Participant notifications have been queued.'); this.load(); }
+    });
+  }
+  runTrigger(action: HikeTriggerAction): void {
+    if (this.triggering() !== null || this.anyHikeTriggerPending()) return;
+    const confirmation = action === 'close'
+      ? 'This closes every future open or full hike, even if its registration deadline has not passed. Continue?'
+      : 'This sends reminder emails to confirmed participants of every upcoming non-cancelled hike and may send duplicates. Continue?';
+    if (!window.confirm(confirmation)) return;
+
+    this.triggering.set(action);
+    this.triggerMessage.set('');
+    this.triggerError.set('');
+    const request = action === 'close' ? this.api.closeHikesNow() : this.api.sendRemindersNow();
+    request.subscribe({
+      next: (result) => {
+        const failures = result.failedHikeIds.length
+          ? ` Failed hike IDs: ${result.failedHikeIds.join(', ')}.`
+          : '';
+        this.triggerMessage.set(`${result.succeeded} of ${result.selected} selected hikes processed successfully.${failures}`);
+        this.triggering.set(null);
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.triggerError.set(error.error?.message ?? 'Unable to run this action. Please try again.');
+        this.triggering.set(null);
+      },
+    });
+  }
+  anyHikeTriggerPending(): boolean {
+    return Object.values(this.hikeTriggering()).some((action) => action !== null);
+  }
+  runHikeTrigger(hike: ManagedHike, action: HikeTriggerAction): void {
+    if (this.triggering() !== null || this.anyHikeTriggerPending()) return;
+    const confirmation = action === 'close'
+      ? `Close "${hike.title}" now, even if its registration deadline has not passed?`
+      : `Send a reminder to confirmed participants of "${hike.title}" now? This may send duplicates.`;
+    if (!window.confirm(confirmation)) return;
+
+    this.hikeTriggering.update((current) => ({ ...current, [hike.id]: action }));
+    this.hikeTriggerMessages.update((current) => ({ ...current, [hike.id]: '' }));
+    this.hikeTriggerErrors.update((current) => ({ ...current, [hike.id]: '' }));
+    const request = action === 'close'
+      ? this.api.closeHikeNow(hike.id)
+      : this.api.sendHikeReminderNow(hike.id);
+    request.subscribe({
+      next: (result) => {
+        let message: string;
+        if (result.selected === 0) {
+          message = action === 'close'
+            ? 'Not closed: this hike is not open/full or has already started.'
+            : 'No reminder sent: the hike may have started, been cancelled, or have no confirmed participants.';
+        } else if (result.succeeded === 1) {
+          message = action === 'close' ? 'Hike closed.' : 'Reminder sent.';
+        } else {
+          message = `Action failed for this hike. Failed hike IDs: ${result.failedHikeIds.join(', ')}.`;
+        }
+        this.hikeTriggerMessages.update((current) => ({ ...current, [hike.id]: message }));
+        this.hikeTriggering.update((current) => ({ ...current, [hike.id]: null }));
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.hikeTriggerErrors.update((current) => ({
+          ...current,
+          [hike.id]: error.error?.message ?? 'Unable to run this action. Please try again.',
+        }));
+        this.hikeTriggering.update((current) => ({ ...current, [hike.id]: null }));
+      },
     });
   }
 }

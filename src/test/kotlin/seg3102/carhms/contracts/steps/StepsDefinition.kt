@@ -824,10 +824,10 @@ class StepsDefinition {
 
     @When("the hiker selects the eligible open hike and confirms the sign-up")
     fun confirmSignUp() {
-        val signUpId = signUpForHike.signUpForHike(
+        val result = signUpForHike.signUpForHike(
             SignUpHikeDto(hike.id.toString(), signupHikerId.toString())
         )
-        signup = hike.snapshotSignUps().find { it.id.toString() == signUpId }
+        signup = hike.snapshotSignUps().find { it.id.toString() == result.signUpId }
             ?: error("Application command did not create the sign-up")
     }
 

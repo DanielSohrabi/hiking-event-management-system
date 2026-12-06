@@ -37,9 +37,11 @@ Administrators can trigger a manual run without waiting for the scheduled window
 ```text
 POST /api/admin/triggers/close-hikes
 POST /api/admin/triggers/send-reminders
+POST /api/admin/triggers/close-hikes/{hikeId}
+POST /api/admin/triggers/send-reminders/{hikeId}
 ```
 
-Both endpoints require an administrator JWT. Manual close closes all future open/full hikes regardless of their registration deadline; manual reminders run for all future, non-cancelled hikes. Scheduled reminders also include hikes whose registration has already closed.
+All endpoints require an administrator JWT. Manual close closes future open/full hikes regardless of their registration deadline; manual reminders are sent to confirmed participants of future, non-cancelled hikes. The `{hikeId}` endpoints target only the specified hike. Scheduled reminders also include hikes whose registration has already closed.
 
 ## Team members
 
@@ -54,3 +56,26 @@ Both endpoints require an administrator JWT. Manual close closes all future open
 ## Frontend
 
 The Docker Compose command above also builds and starts the Angular frontend. Open http://localhost:4200 to use the application.
+
+## Sign out and sign up for a hike
+
+The hike browser reads live data from `GET /api/hikes` and `GET /api/hikes/{hikeId}`. A signed-in hiker can confirm a spot or join a full hike's waitlist using `POST /api/hikes/{hikeId}/signups` with their bearer JWT. The response includes the sign-up status, updated hike status, and waitlist position when applicable. The API checks active membership, skill eligibility, hike status, and the registration deadline; signup notifications are sent through the existing event listener.
+
+Sign out uses authenticated `POST /api/auth/logout`. The server revokes the submitted JWT until its expiry, and the frontend clears the local session only after the logout request succeeds. Reusing a revoked token returns `401 Unauthorized`.
+
+### Local demo hikes
+
+The startup SQL seed adds four reusable demo hikes with capacities of 1, 2, 3, and 4. “Demo Waitlist Hike” starts full with one confirmed signup and one waitlisted signup; the other three start open. The seed is idempotent and runs whenever the backend starts.
+
+The development demo accounts can sign in at `http://localhost:4200` with password `DemoPass123!`:
+
+| Email | Seeded status |
+| --- | --- |
+| `demo.confirmed@example.test` | Confirmed on Demo Waitlist Hike |
+| `demo.waitlisted@example.test` | Waitlisted at position 1 on Demo Waitlist Hike |
+| `demo.organizer@example.test` | Active hiker with valid EXPERT organizer certification |
+| `demo.admin@example.test` | Administrator; can access the admin System Actions panel |
+
+The organizer account can create hikes through the organizer UI. Use another hiker account (register with invitation code `DEV-HIKER-INVITE`) to test creating a new sign-up. SQL-seeded signups are initial fixtures and do not send emails; signups submitted through the application trigger the email flow.
+
+These are development-only credentials. The startup SQL seed is loaded automatically, so do not deploy the demo password or seeded admin account to a public environment.

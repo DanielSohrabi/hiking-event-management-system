@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -52,12 +53,17 @@ class RestAuthSecurityTests {
     private lateinit var passwordEncoder: PasswordEncoder
 
     @Autowired
+    private lateinit var jdbc: JdbcTemplate
+
+    @Autowired
     private lateinit var jwtService: JwtService
 
     private lateinit var seededUserId: UUID
 
     @BeforeEach
     fun setUp() {
+        jdbc.update("DELETE FROM hike_signups")
+        jdbc.update("DELETE FROM hikes")
         hikerJpaRepository.deleteAll()
         userJpaRepository.deleteAll()
         invitationJpaRepository.deleteAll()
@@ -159,7 +165,23 @@ class RestAuthSecurityTests {
     @Test
     fun `public hikes route is permitted without auth`() {
         mvc.perform(get("/api/hikes"))
-            .andExpect(status().isMethodNotAllowed)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$").isArray)
+    }
+
+    @Test
+    fun `logout revokes the bearer token used for the request`() {
+        val token = loginAndExtractToken("hiker@example.com", "SecretPass123!")
+
+        mvc.perform(
+            post("/api/auth/logout")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isNoContent)
+
+        mvc.perform(
+            get("/api/auth/me")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isUnauthorized)
     }
 
     @Test

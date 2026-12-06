@@ -12,6 +12,8 @@ export interface ManagedHike {
   canCancel: boolean; cancellationReason: string | null;
 }
 export interface HikeManagement { canCreate: boolean; administrator: boolean; hikes: ManagedHike[]; }
+export interface HikeTriggerResult { selected: number; succeeded: number; failedHikeIds: string[]; }
+export type HikeTriggerAction = 'close' | 'reminders';
 export interface CreateHikeRequest {
   trailId: string; title: string; description: string; startDate: string; startTime: string;
   durationMinutes: number; registrationDeadline: string; capacity: number;
@@ -26,4 +28,8 @@ export class HikeManagementApi {
   cancel(id: string, reason: string) {
     return this.http.post<{ cancelled: boolean }>(`/api/hikes/${id}/cancel`, { reason });
   }
+  closeHikesNow() { return this.http.post<HikeTriggerResult>('/api/admin/triggers/close-hikes', {}); }
+  closeHikeNow(id: string) { return this.http.post<HikeTriggerResult>(`/api/admin/triggers/close-hikes/${id}`, {}); }
+  sendRemindersNow() { return this.http.post<HikeTriggerResult>('/api/admin/triggers/send-reminders', {}); }
+  sendHikeReminderNow(id: string) { return this.http.post<HikeTriggerResult>(`/api/admin/triggers/send-reminders/${id}`, {}); }
 }

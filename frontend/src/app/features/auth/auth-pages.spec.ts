@@ -1,4 +1,9 @@
-import { calculateAge, isValidPhoneNumber } from './auth-pages';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { AuthApiService } from '../../api/auth-api.service';
+import { AuthService } from '../../auth';
+import { calculateAge, isValidPhoneNumber, LiabilityWaiverDialog, RegisterPage } from './auth-pages';
 
 describe('registration input validation', () => {
   it('calculates age relative to the current date and rejects future or invalid dates', () => {
@@ -15,5 +20,37 @@ describe('registration input validation', () => {
     expect(isValidPhoneNumber('+1 (613) 555-0100')).toBe(true);
     expect(isValidPhoneNumber('123-555-0100')).toBe(false);
     expect(isValidPhoneNumber('613-ABC-0100')).toBe(false);
+  });
+});
+
+describe('registration liability waiver', () => {
+  it('opens the waiver from a button above the acceptance checkbox', async () => {
+    const dialog = { open: vi.fn() };
+    await TestBed.configureTestingModule({
+      imports: [RegisterPage],
+      providers: [
+        provideRouter([]),
+        { provide: AuthApiService, useValue: {} },
+        { provide: AuthService, useValue: {} },
+        { provide: MatDialog, useValue: dialog },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(RegisterPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const button = [...compiled.querySelectorAll('button')].find(
+      (element) => element.textContent?.trim() === 'View liability waiver',
+    );
+    const checkbox = compiled.querySelector('mat-checkbox[name="waiverAccepted"]');
+    expect(button).toBeDefined();
+    expect(button?.nextElementSibling).toBe(checkbox);
+
+    button?.click();
+    expect(dialog.open).toHaveBeenCalledWith(
+      LiabilityWaiverDialog,
+      expect.objectContaining({ width: 'min(92vw, 48rem)', maxHeight: '90vh' }),
+    );
   });
 });

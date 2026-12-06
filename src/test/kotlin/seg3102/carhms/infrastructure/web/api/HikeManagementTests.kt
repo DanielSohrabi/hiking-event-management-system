@@ -19,6 +19,7 @@ import seg3102.carhms.adapters.services.MailEmailService
 import seg3102.carhms.infrastructure.services.HikeEmailQueue
 import tools.jackson.databind.json.JsonMapper
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 @SpringBootTest(properties = [
@@ -68,6 +69,230 @@ class HikeManagementTests {
         assertEquals(organizer, db.queryForObject("SELECT creator_id FROM hikes WHERE id=?", UUID::class.java, UUID.fromString(id)))
         assertEquals("EASY", db.queryForObject("SELECT difficulty FROM hikes WHERE id=?", String::class.java, UUID.fromString(id)))
         assertEquals(45.414, db.queryForObject("SELECT meeting_latitude FROM hikes WHERE id=?", Double::class.java, UUID.fromString(id)))
+    }
+
+    @Test
+    fun `publicly browses hikes with filters and optional signed-in hiker`() {
+        val id = create()
+        val trailName = checkNotNull(db.queryForObject(
+            "SELECT name FROM trails WHERE id=?",
+            String::class.java,
+            UUID.fromString(trail),
+        ))
+
+        mvc.perform(
+            get("/api/hikes")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "easy"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].trailName").value(trailName))
+            .andExpect(jsonPath("$[0].organizerName").value("Demo Hiker"))
+            .andExpect(jsonPath("$[0].isOrganizer").value(false))
+
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $token")
+                .param("trailName", trailName)
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].isOrganizer").value(true))
+
+        mvc.perform(get("/api/hikes").param("difficulty", "unlisted"))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.fieldErrors[0].field").value("difficulty"))
+    }
+
+    @Test
+    fun `manual hike triggers require an administrator and close future hikes immediately`() {
+        val hikeId = create()
+
+        mvc.perform(post("/api/admin/triggers/close-hikes"))
+            .andExpect(status().isUnauthorized)
+        mvc.perform(post("/api/admin/triggers/close-hikes").header("Authorization", "Bearer $token"))
+            .andExpect(status().isForbidden)
+
+        user("admin@example.test", admin = true)
+        val adminToken = login("admin@example.test")
+        mvc.perform(post("/api/admin/triggers/close-hikes").header("Authorization", "Bearer $adminToken"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(1))
+            .andExpect(jsonPath("$.succeeded").value(1))
+            .andExpect(jsonPath("$.failedHikeIds.length()").value(0))
+
+        assertEquals(
+            "CLOSED",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
+        )
+        mvc.perform(post("/api/admin/triggers/send-reminders").header("Authorization", "Bearer $adminToken"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(0))
+            .andExpect(jsonPath("$.succeeded").value(0))
+    }
+
+    @Test
+    fun `administrator can close one hike without closing other listed hikes`() {
+        val targetId = create()
+        val otherId = create()
+        user("admin@example.test", admin = true)
+        val adminToken = login("admin@example.test")
+
+        mvc.perform(
+            post("/api/admin/triggers/close-hikes/$targetId")
+                .header("Authorization", "Bearer $token"),
+        ).andExpect(status().isForbidden)
+
+        mvc.perform(
+            post("/api/admin/triggers/close-hikes/$targetId")
+                .header("Authorization", "Bearer $adminToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(1))
+            .andExpect(jsonPath("$.succeeded").value(1))
+
+        assertEquals(
+            "CLOSED",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(targetId)),
+        )
+        assertEquals(
+            "OPEN",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(otherId)),
+        )
+        mvc.perform(
+            post("/api/admin/triggers/send-reminders/$otherId")
+                .header("Authorization", "Bearer $adminToken"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selected").value(0))
+    }
+
+    @Test
+    fun `signed-in hiker can confirm a spot and the next hiker joins the waitlist`() {
+        val hikeId = create()
+        db.update("UPDATE hikes SET capacity=1 WHERE id=?", UUID.fromString(hikeId))
+        val firstHikerId = user("first-hiker@example.test")
+        val firstToken = login("first-hiker@example.test")
+        val secondHikerId = user("second-hiker@example.test")
+        val secondToken = login("second-hiker@example.test")
+
+        mvc.perform(
+            post("/api/hikes/$hikeId/signups")
+                .header("Authorization", "Bearer $firstToken"),
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.signUpStatus").value("CONFIRMED"))
+            .andExpect(jsonPath("$.hikeStatus").value("FULL"))
+            .andExpect(jsonPath("$.waitlistPosition").doesNotExist())
+
+        val firstProfileId = db.queryForObject(
+            "SELECT id FROM hikers WHERE user_account_id=?",
+            UUID::class.java,
+            firstHikerId,
+        )
+        assertEquals(
+            "CONFIRMED",
+            db.queryForObject(
+                "SELECT status FROM hike_signups WHERE hike_id=? AND hiker_id=?",
+                String::class.java,
+                UUID.fromString(hikeId),
+                firstProfileId,
+            ),
+        )
+        assertEquals(
+            "FULL",
+            db.queryForObject("SELECT status FROM hikes WHERE id=?", String::class.java, UUID.fromString(hikeId)),
+        )
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $firstToken")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].userSignUpStatus").value("CONFIRMED"))
+            .andExpect(jsonPath("$[0].isParticipating").value(true))
+
+        mvc.perform(
+            post("/api/hikes/$hikeId/signups")
+                .header("Authorization", "Bearer $secondToken"),
+        )
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.signUpStatus").value("WAITLISTED"))
+            .andExpect(jsonPath("$.hikeStatus").value("FULL"))
+            .andExpect(jsonPath("$.waitlistPosition").value(1))
+
+        val secondProfileId = db.queryForObject(
+            "SELECT id FROM hikers WHERE user_account_id=?",
+            UUID::class.java,
+            secondHikerId,
+        )
+        assertEquals(
+            "WAITLISTED",
+            db.queryForObject(
+                "SELECT status FROM hike_signups WHERE hike_id=? AND hiker_id=?",
+                String::class.java,
+                UUID.fromString(hikeId),
+                secondProfileId,
+            ),
+        )
+        mvc.perform(
+            get("/api/hikes")
+                .header("Authorization", "Bearer $secondToken")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].userSignUpStatus").value("WAITLISTED"))
+            .andExpect(jsonPath("$[0].userWaitlistPosition").value(1))
+    }
+
+    @Test
+    fun `hike browse endpoint returns saved hikes with trail details`() {
+        val id = create()
+
+        mvc.perform(
+            get("/api/hikes")
+                .param("trailName", "Mer Bleue Boardwalk")
+                .param("date", day.toString())
+                .param("difficulty", "EASY"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(id))
+            .andExpect(jsonPath("$[0].trailName").value("Mer Bleue Boardwalk"))
+    }
+
+    @Test
+    fun `rejects a sign-up after the registration deadline`() {
+        val hikeId = create()
+        user("late-hiker@example.test")
+        val token = login("late-hiker@example.test")
+        db.update(
+            "UPDATE hikes SET registration_deadline=? WHERE id=?",
+            LocalDateTime.now().minusMinutes(1),
+            UUID.fromString(hikeId),
+        )
+
+        mvc.perform(
+            post("/api/hikes/$hikeId/signups")
+                .header("Authorization", "Bearer $token"),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("The registration deadline has passed"))
+        assertEquals(
+            0,
+            db.queryForObject(
+                "SELECT count(*) FROM hike_signups WHERE hike_id=?",
+                Int::class.java,
+                UUID.fromString(hikeId),
+            ),
+        )
     }
 
     @Test

@@ -10,12 +10,14 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+import seg3102.carhms.application.services.TokenRevocationService
 import seg3102.carhms.infrastructure.security.UserDetailsServiceImpl
 
 @Component
 class JwtAuthenticationFilter(
     private val jwtService: JwtService,
     private val userDetailsService: UserDetailsServiceImpl,
+    private val tokenRevocationService: TokenRevocationService,
 ) : OncePerRequestFilter() {
 
     override fun doFilterInternal(
@@ -34,7 +36,7 @@ class JwtAuthenticationFilter(
             try {
                 val email = jwtService.extractEmail(token)
                 val userDetails = userDetailsService.loadUserByUsername(email)
-                if (jwtService.isTokenValid(token, userDetails)) {
+                if (jwtService.isTokenValid(token, userDetails) && !tokenRevocationService.isRevoked(token)) {
                     val authentication = UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,

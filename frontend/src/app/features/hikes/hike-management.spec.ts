@@ -4,10 +4,10 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { NgForm } from '@angular/forms';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { CreateHikePage } from './create-hike-page';
-import { CancelHikeDialog } from './manage-hikes-page';
+import { CancelHikeDialog, ManageHikesPage } from './manage-hikes-page';
 
 describe('Hike management', () => {
   let http: HttpTestingController;
@@ -15,8 +15,9 @@ describe('Hike management', () => {
   beforeEach(() => {
     dialog.close.mockReset(); dialog.disableClose = false;
     TestBed.configureTestingModule({
-      imports: [CreateHikePage, CancelHikeDialog],
+      imports: [CreateHikePage, CancelHikeDialog, ManageHikesPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: MatDialog, useValue: { open: vi.fn() } },
         { provide: MAT_DIALOG_DATA, useValue: { id: 'hike-1', title: 'Club hike' } },
         { provide: MatDialogRef, useValue: dialog }],
     });
@@ -102,5 +103,49 @@ describe('Hike management', () => {
     expect(page.model.title).toBe('Club hike');
     expect(page.error()).toBe('Outside trail season');
     expect(page.saving()).toBe(false);
+  });
+
+  it('confirms admin trigger actions and shows the server result', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(ManageHikesPage);
+    http.expectOne('/api/manage/hikes').flush({ canCreate: false, administrator: true, hikes: [] });
+    const page = fixture.componentInstance;
+
+    page.runTrigger('close');
+
+    const request = http.expectOne('/api/admin/triggers/close-hikes');
+    expect(request.request.method).toBe('POST');
+    request.flush({ selected: 2, succeeded: 1, failedHikeIds: ['hike-2'] });
+    expect(page.triggerMessage()).toContain('1 of 2 selected hikes processed successfully');
+    expect(page.triggerMessage()).toContain('hike-2');
+    expect(page.triggering()).toBeNull();
+    http.expectOne('/api/manage/hikes').flush({ canCreate: false, administrator: true, hikes: [] });
+
+    const hike = {
+      id: 'hike-1',
+      title: 'Club hike',
+      description: 'A club outing',
+      trailName: 'Trail',
+      startDate: '2027-01-10T10:00:00',
+      registrationDeadline: '2027-01-09T10:00:00',
+      durationMinutes: 120,
+      capacity: 4,
+      remainingSpots: 4,
+      difficulty: 'EASY',
+      status: 'OPEN',
+      latitude: 45.4,
+      longitude: -75.5,
+      canCancel: false,
+      cancellationReason: null,
+    };
+    page.runHikeTrigger(hike, 'reminders');
+    const individualRequest = http.expectOne('/api/admin/triggers/send-reminders/hike-1');
+    expect(individualRequest.request.method).toBe('POST');
+    individualRequest.flush({ selected: 1, succeeded: 1, failedHikeIds: [] });
+    expect(page.hikeTriggerMessages()['hike-1']).toBe('Reminder sent.');
+    http.expectOne('/api/manage/hikes').flush({ canCreate: false, administrator: true, hikes: [] });
+
+    fixture.destroy();
+    confirm.mockRestore();
   });
 });

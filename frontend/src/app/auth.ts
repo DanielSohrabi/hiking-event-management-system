@@ -87,6 +87,11 @@ export const hikerRoleGuard: CanActivateFn = () => {
   return auth.user()?.role === 'ROLE_HIKER' || inject(Router).createUrlTree(['/hikes']);
 };
 
+export const adminRoleGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.user()?.role === 'ROLE_ADMIN' || inject(Router).createUrlTree(['/hikes']);
+};
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) return next(req);
 
