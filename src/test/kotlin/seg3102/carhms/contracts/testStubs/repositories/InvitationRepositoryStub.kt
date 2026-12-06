@@ -9,6 +9,10 @@ class InvitationRepositoryStub: InvitationRepository {
 
     override fun findByCode(invitationCode: String): Invitation? = invitations[invitationCode]
 
+    override fun update(invitation: Invitation) {
+        invitations[invitation.invitationCode] = invitation
+    }
+
     fun add(invitation: Invitation) {
         invitations[invitation.invitationCode] = invitation
     }

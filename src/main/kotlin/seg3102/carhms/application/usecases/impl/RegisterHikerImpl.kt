@@ -16,10 +16,11 @@ class RegisterHikerImpl(
         val invitation = userAccountFacade.getInvitationByCode(hikerInfo.invitationCode)
         val userAccount = userAccountFacade.getUserByEmail(hikerInfo.email)
         
-        if (invitation != null && userAccount == null) {
+        if (invitation != null && invitation.isActive && userAccount == null) {
             val userAccountId = userAccountFacade.registerAccount(hikerInfo.email, hikerInfo.password, Role.HIKER)
             val profileAccountId = profileFacade.registerHiker(hikerInfo, userAccountId)
-            
+            userAccountFacade.deactivateInvitation(invitation)
+
             return profileAccountId    
         }
         

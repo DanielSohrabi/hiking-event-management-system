@@ -35,6 +35,11 @@
 
         <form [formGroup]="personalForm" (ngSubmit)="savePersonalChanges()" novalidate>
           <div class="form-grid">
+            <div class="field-item">
+              <span class="field-label">Email</span>
+              <div class="field-box">{{ currentProfile.email }}</div>
+            </div>
+
             @for (field of scalarFields; track field.key) {
               <div class="field-item">
                 <span class="field-label">
@@ -196,12 +201,12 @@
                       (input)="filterProvinces($event)"
                       [matAutocomplete]="provinceOptions"
                     />
-                    <mat-autocomplete #provinceOptions="matAutocomplete">
+                    <mat-autocomplete #provinceOptions="matAutocomplete" requireSelection>
                       @for (province of filteredProvinces; track province) {
                         <mat-option [value]="province">{{ province }}</mat-option>
                       }
                     </mat-autocomplete>
-                    <mat-error>Province is required.</mat-error>
+                    <mat-error>Select a valid Canadian province or territory.</mat-error>
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>Postal code</mat-label>

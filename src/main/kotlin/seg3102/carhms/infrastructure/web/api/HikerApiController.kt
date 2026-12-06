@@ -70,7 +70,7 @@ class HikerApiController(
     fun updateMyProfile(@RequestBody request: UpdateHikerRequest): ResponseEntity<Unit> {
         val hiker = viewHiker.getHikerByUserAccountId(currentUser.id())
             ?: throw ApiException.notFound("Hiker")
-        if (!updateHiker.updateHiker(hiker.id, toHikerInfoDto(request))) {
+        if (!updateHiker.updateHiker(hiker.id, toHikerInfoDto(request, hiker.email))) {
             throw ApiException.notFound("Hiker")
         }
         return ResponseEntity.noContent().build()
@@ -102,7 +102,7 @@ class HikerApiController(
         if (currentUser.role() != ERole.ROLE_ADMIN && existing.userAccountId != currentUser.id()) {
             throw ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied")
         }
-        if (!updateHiker.updateHiker(hikerId, toHikerInfoDto(request))) {
+        if (!updateHiker.updateHiker(hikerId, toHikerInfoDto(request, existing.email))) {
             throw ApiException.notFound("Hiker")
         }
         return ResponseEntity.noContent().build()
@@ -146,8 +146,8 @@ class HikerApiController(
         return ResponseEntity.noContent().build()
     }
 
-    private fun toHikerInfoDto(request: UpdateHikerRequest): HikerInfoDto {
-        val email = request.emailAddress.trim().lowercase()
+    private fun toHikerInfoDto(request: UpdateHikerRequest, existingEmail: String): HikerInfoDto {
+        val email = existingEmail.trim().lowercase()
         val firstName = request.firstName.trim()
         val lastName = request.lastName.trim()
         val phoneNum = request.phoneNum.trim()

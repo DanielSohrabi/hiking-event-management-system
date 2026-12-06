@@ -714,6 +714,14 @@ class StepsDefinition {
         invitationRepository.add(invitationFactory.createInvitation(invitationCode))
     }
     
+    @Given("an invitation code that has already been used")
+    fun usedInvitationCode() {
+        invitationCode = "used-invitation-code"
+        val invitation = invitationFactory.createInvitation(invitationCode)
+        invitation.deactivate()
+        invitationRepository.add(invitation)
+    }
+
     @Given("the visitor is under 18 years old")
     fun visitorAgeUnder18() {
         dateOfBirth = LocalDate.now().minusYears(15)
@@ -773,6 +781,16 @@ class StepsDefinition {
     }
 
     
+    @Then("no user is created")
+    fun noUserCreated() {
+        assertNull(userAccountRepository.findByEmail(email))
+    }
+
+    @Then("no hiker is created")
+    fun noHikerCreated() {
+        assertNull(newHikerId)
+    }
+
     @Then("a new hiker is created with an active membership")
     fun hikerCreatedWithActiveMembership() {
         val hikerId = assertNotNull(newHikerId)

@@ -5,6 +5,66 @@ WHERE NOT EXISTS (
     SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE'
 );
 
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e4' AS uuid), 'DEV-HIKER-INVITE-1'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-1'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e5' AS uuid), 'DEV-HIKER-INVITE-2'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-2'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e6' AS uuid), 'DEV-HIKER-INVITE-3'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-3'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e7' AS uuid), 'DEV-HIKER-INVITE-4'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-4'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e8' AS uuid), 'DEV-HIKER-INVITE-5'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-5'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000e9' AS uuid), 'DEV-HIKER-INVITE-6'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-6'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000ea' AS uuid), 'DEV-HIKER-INVITE-7'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-7'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000eb' AS uuid), 'DEV-HIKER-INVITE-8'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-8'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000ec' AS uuid), 'DEV-HIKER-INVITE-9'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-9'
+);
+
+INSERT INTO invitations (id, invitation_code)
+SELECT CAST('00000000-0000-0000-0000-0000000000ed' AS uuid), 'DEV-HIKER-INVITE-10'
+WHERE NOT EXISTS (
+    SELECT 1 FROM invitations WHERE invitation_code = 'DEV-HIKER-INVITE-10'
+);
+
 INSERT INTO trails (
     id, name, type, surface, difficulty, parking_avail, hiking_permitted,
     open_season, open_start_month, open_end_month, sector, area,

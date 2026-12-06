@@ -3,7 +3,6 @@ package seg3102.carhms.infrastructure.configuration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import seg3102.carhms.application.services.DomainEventEmitter
-import seg3102.carhms.application.services.EmailService
 import seg3102.carhms.application.services.TokenRevocationService
 import seg3102.carhms.application.usecases.CancelSignUp
 import seg3102.carhms.application.usecases.RegisterHiker
@@ -31,6 +30,7 @@ import seg3102.carhms.domain.userauthentication.facade.impl.UserAccountFacadeImp
 import seg3102.carhms.domain.userauthentication.factories.UserAccountFactory
 import seg3102.carhms.domain.userauthentication.repositories.InvitationRepository
 import seg3102.carhms.domain.userauthentication.repositories.UserAccountRepository
+import seg3102.carhms.infrastructure.services.HikeEmailQueue
 import java.time.Clock
 
 @Configuration
@@ -98,11 +98,11 @@ class BeanConfiguration {
     @Bean
     fun notificationFacade(
         notificationFactory: NotificationFactory,
-        emailService: EmailService,
+        emailQueue: HikeEmailQueue,
         notificationRepository: NotificationRepository
     ): NotificationFacade = NotificationFacadeImpl(
         notificationFactory,
-        emailService,
+        emailQueue,
         notificationRepository
     )
 }
