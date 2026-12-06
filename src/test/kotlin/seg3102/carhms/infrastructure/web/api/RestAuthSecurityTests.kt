@@ -240,6 +240,15 @@ class RestAuthSecurityTests {
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.code").value("REGISTRATION_REJECTED"))
 
+        // Invitation codes are one-time use: reusing it with a different email -> 400 BAD_REQUEST
+        mvc.perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload.replace("NewHiker@Example.com", "second@example.com")),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("REGISTRATION_REJECTED"))
+
         // Invalid invitation -> 400 BAD_REQUEST
         mvc.perform(
             post("/api/auth/register")

@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS invitations (
     id              uuid        NOT NULL PRIMARY KEY,
-    invitation_code varchar(64) NOT NULL UNIQUE
+    invitation_code varchar(64) NOT NULL UNIQUE,
+    is_active       boolean     NOT NULL DEFAULT TRUE
 );
 
 CREATE TABLE IF NOT EXISTS hikers (
