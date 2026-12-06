@@ -33,9 +33,11 @@ class HikeTriggerServiceTest {
         val alreadyClosed = hike(registrationDeadline = now.minusMinutes(1), status = HikeStatus.CLOSED)
         val facade = facadeWith(listOf(due, full, notDue, alreadyClosed))
         val closedIds = mutableListOf<UUID>()
+        val closedActorIds = mutableListOf<UUID?>()
         val closeHike = object : CloseHike {
-            override fun closeHike(hikeId: UUID): Boolean {
+            override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
                 closedIds.add(hikeId)
+                closedActorIds.add(actorId)
                 return true
             }
         }
@@ -45,6 +47,7 @@ class HikeTriggerServiceTest {
 
         assertEquals(2, result.selected)
         assertEquals(listOf(due.id, full.id), closedIds)
+        assertEquals(listOf(null, null), closedActorIds)
     }
 
     @Test
@@ -83,10 +86,12 @@ class HikeTriggerServiceTest {
         val past = hike(startDate = now.minusDays(1), registrationDeadline = now.minusDays(2))
         val facade = facadeWith(listOf(future, noParticipants, past))
         val closedIds = mutableListOf<UUID>()
+        val closedActorIds = mutableListOf<UUID?>()
         val remindedIds = mutableListOf<UUID>()
         val closeHike = object : CloseHike {
-            override fun closeHike(hikeId: UUID): Boolean {
+            override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
                 closedIds.add(hikeId)
+                closedActorIds.add(actorId)
                 return true
             }
         }
@@ -97,10 +102,12 @@ class HikeTriggerServiceTest {
             }
         }
         val service = HikeTriggerService(facade, closeHike, sendReminder, clock)
+        val actorId = UUID.randomUUID()
 
-        assertEquals(2, service.closeHikesNow().succeeded)
+        assertEquals(2, service.closeHikesNow(actorId).succeeded)
         assertEquals(1, service.sendRemindersNow().succeeded)
         assertEquals(listOf(future.id, noParticipants.id), closedIds)
+        assertEquals(listOf(actorId, actorId), closedActorIds)
         assertEquals(listOf(future.id), remindedIds)
     }
 
@@ -130,7 +137,7 @@ class HikeTriggerServiceTest {
         val closedIds = mutableListOf<UUID>()
         val remindedIds = mutableListOf<UUID>()
         val closeHike = object : CloseHike {
-            override fun closeHike(hikeId: UUID): Boolean {
+            override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
                 closedIds.add(hikeId)
                 return true
             }
@@ -162,7 +169,7 @@ class HikeTriggerServiceTest {
         val succeeds = hike(registrationDeadline = now.minusMinutes(1))
         val attemptedIds = mutableListOf<UUID>()
         val closeHike = object : CloseHike {
-            override fun closeHike(hikeId: UUID): Boolean {
+            override fun closeHike(hikeId: UUID, actorId: UUID?): Boolean {
                 attemptedIds.add(hikeId)
                 if (hikeId == fails.id) throw IllegalStateException("trigger failed")
                 return true
@@ -213,7 +220,7 @@ class HikeTriggerServiceTest {
     )
 
     private fun closeStub() = object : CloseHike {
-        override fun closeHike(hikeId: UUID) = true
+        override fun closeHike(hikeId: UUID, actorId: UUID?) = true
     }
 
     private fun reminderStub() = object : SendHikeReminder {

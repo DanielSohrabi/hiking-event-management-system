@@ -31,25 +31,25 @@ class HikeTriggerService(
             it.status in setOf(HikeStatus.OPEN, HikeStatus.FULL) &&
                 it.schedule.registrationDeadline <= now
         }
-        return runFor(eligibleHikes.map { it.id }, closeHike::closeHike)
+        return runFor(eligibleHikes.map { it.id }) { closeHike.closeHike(it) }
     }
 
-    fun closeHikesNow(): HikeTriggerResult {
+    fun closeHikesNow(actorId: UUID? = null): HikeTriggerResult {
         val now = LocalDateTime.now(clock)
         val eligibleHikes = hikeFacade.getAllHikes().filter {
             (it.status == HikeStatus.OPEN || it.status == HikeStatus.FULL) &&
                 it.schedule.startDate.isAfter(now)
         }
-        return runFor(eligibleHikes.map { it.id }, closeHike::closeHike)
+        return runFor(eligibleHikes.map { it.id }) { closeHike.closeHike(it, actorId) }
     }
 
-    fun closeHikeNow(hikeId: UUID): HikeTriggerResult {
+    fun closeHikeNow(hikeId: UUID, actorId: UUID? = null): HikeTriggerResult {
         val now = LocalDateTime.now(clock)
         val hike = hikeFacade.getHike(hikeId)
         val isEligible = hike != null &&
             hike.status in setOf(HikeStatus.OPEN, HikeStatus.FULL) &&
             hike.schedule.startDate.isAfter(now)
-        return runFor(if (isEligible) listOf(hikeId) else emptyList(), closeHike::closeHike)
+        return runFor(if (isEligible) listOf(hikeId) else emptyList()) { closeHike.closeHike(it, actorId) }
     }
 
     fun sendNextDayReminders(): HikeTriggerResult {

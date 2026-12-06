@@ -7,5 +7,6 @@ import java.util.UUID
 class HikeClosed(
     val id: UUID,
     val occurredOn: LocalDateTime,
-    val hikeId: UUID
+    val hikeId: UUID,
+    val actorId: UUID? = null
 ) : DomainEvent

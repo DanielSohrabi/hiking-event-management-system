@@ -51,17 +51,20 @@ class OpenMeteoWeatherServiceTest {
     }
 
     @Test
-    fun `only marks precipitation predicted at or above the warning threshold`() {
-        val (belowThreshold, belowThresholdServer) = serviceWithForecast(weatherCode = 0, probability = 49)
-        val (atThreshold, atThresholdServer) = serviceWithForecast(weatherCode = 61, probability = 50)
+    fun `marks precipitation for weather codes or probabilities at the warning threshold`() {
+        val (clearBelowThreshold, clearBelowThresholdServer) = serviceWithForecast(weatherCode = 0, probability = 49)
+        val (rainBelowThreshold, rainBelowThresholdServer) = serviceWithForecast(weatherCode = 61, probability = 10)
+        val (clearAtThreshold, clearAtThresholdServer) = serviceWithForecast(weatherCode = 0, probability = 50)
         val meetingPoint = MeetingPoint(45.4, -75.5)
         val startDate = LocalDateTime.of(2026, 8, 1, 9, 0)
 
-        assertEquals(false, belowThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
-        assertEquals(true, atThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
+        assertEquals(false, clearBelowThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
+        assertEquals(true, rainBelowThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
+        assertEquals(true, clearAtThreshold.getForecast(meetingPoint, startDate)?.precipitationPredicted)
 
-        belowThresholdServer.verify()
-        atThresholdServer.verify()
+        clearBelowThresholdServer.verify()
+        rainBelowThresholdServer.verify()
+        clearAtThresholdServer.verify()
     }
 
     @Test

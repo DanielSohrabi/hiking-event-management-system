@@ -10,7 +10,10 @@ class HikeAutomationScheduler(
     private val hikeTriggerService: HikeTriggerService
 ) {
 
-    @Scheduled(cron = "\${app.hikes.close-scheduler-cron:0 */15 * * * *}")
+    @Scheduled(
+        cron = "\${app.hikes.close-scheduler-cron:0 */15 * * * *}",
+        zone = "\${app.scheduler.time-zone:America/Toronto}"
+    )
     fun closeEligibleHikes() {
         logFailures("Close hikes", hikeTriggerService.closeEligibleHikes().failedHikeIds)
     }
