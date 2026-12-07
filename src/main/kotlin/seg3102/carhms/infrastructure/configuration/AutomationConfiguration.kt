@@ -8,6 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.web.client.RestTemplate
 import tools.jackson.databind.json.JsonMapper
 import seg3102.carhms.application.services.DomainEventEmitter
+import seg3102.carhms.application.services.HikeTriggerService
 import seg3102.carhms.application.usecases.CloseHike
 import seg3102.carhms.application.usecases.SendHikeReminder
 import seg3102.carhms.application.usecases.impl.CloseHikeImpl
@@ -91,4 +92,12 @@ class AutomationConfiguration {
         profileFacade,
         notificationFacade
     )
+
+    @Bean
+    fun hikeTriggerService(
+        hikeFacade: HikeFacade,
+        closeHike: CloseHike,
+        sendHikeReminder: SendHikeReminder,
+        clock: Clock
+    ): HikeTriggerService = HikeTriggerService(hikeFacade, closeHike, sendHikeReminder, clock)
 }

@@ -1,7 +1,6 @@
 package seg3102.carhms.application.services
 
 import org.slf4j.LoggerFactory
-import org.springframework.stereotype.Service
 import seg3102.carhms.application.usecases.CloseHike
 import seg3102.carhms.application.usecases.SendHikeReminder
 import seg3102.carhms.domain.hikemanagement.entities.HikeStatus
@@ -17,7 +16,6 @@ data class HikeTriggerResult(
     val failedHikeIds: List<UUID>
 )
 
-@Service
 class HikeTriggerService(
     private val hikeFacade: HikeFacade,
     private val closeHike: CloseHike,
