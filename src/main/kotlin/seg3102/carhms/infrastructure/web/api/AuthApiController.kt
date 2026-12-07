@@ -111,6 +111,7 @@ class AuthApiController(
         require(city.isNotEmpty()) { "City is required" }
         require(province.isNotEmpty()) { "Province is required" }
         require(postalCode.isNotEmpty()) { "Postal code is required" }
+        require(PostalCode.isValid(postalCode)) { PostalCode.MESSAGE }
         val dateOfBirth = LocalDate.parse(request.dateOfBirth)
         val today = LocalDate.now()
         require(!dateOfBirth.isAfter(today)) { "Date of birth cannot be in the future" }
@@ -131,7 +132,7 @@ class AuthApiController(
                 street = street,
                 city = city,
                 province = province,
-                postalCode = postalCode,
+                postalCode = PostalCode.format(postalCode),
             ),
             dateOfBirth = dateOfBirth,
             emergencyContactName = emergencyContactName,

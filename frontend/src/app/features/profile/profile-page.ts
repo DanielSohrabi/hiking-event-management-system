@@ -24,7 +24,7 @@ import {
   UpdateHikerRequest,
 } from '../../api/hiker-api.service';
 import { AuthService } from '../../auth';
-import { calculateAge, CANADIAN_PROVINCES, isValidPhoneNumber } from '../auth/auth-pages';
+import { calculateAge, CANADIAN_PROVINCES, isValidPhoneNumber, isValidPostalCode } from '../auth/auth-pages';
 
 type ScalarFieldKey =
   | 'firstName'
@@ -63,6 +63,11 @@ const validPhone: ValidatorFn = (control) =>
   typeof control.value === 'string' && isValidPhoneNumber(control.value)
     ? null
     : { invalidPhone: true };
+
+const validPostalCode: ValidatorFn = (control) =>
+  typeof control.value === 'string' && isValidPostalCode(control.value)
+    ? null
+    : { invalidPostalCode: true };
 
 const validBirthDate: ValidatorFn = (control) =>
   typeof control.value === 'string' && calculateAge(control.value) !== null
@@ -131,7 +136,7 @@ export class HikerProfilePage {
       street: ['', [nonBlank]],
       city: ['', [nonBlank]],
       province: ['', [nonBlank, validProvince]],
-      postalCode: ['', [nonBlank]],
+      postalCode: ['', [nonBlank, validPostalCode]],
     }),
     dateOfBirth: ['', [nonBlank, validBirthDate]],
     emergencyContactName: ['', [nonBlank]],

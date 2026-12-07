@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { AuthApiService } from '../../api/auth-api.service';
 import { AuthService } from '../../auth';
-import { calculateAge, isValidPhoneNumber, LiabilityWaiverDialog, RegisterPage } from './auth-pages';
+import { calculateAge, isValidPhoneNumber, isValidPostalCode, LiabilityWaiverDialog, RegisterPage } from './auth-pages';
 
 describe('registration input validation', () => {
   it('calculates age relative to the current date and rejects future or invalid dates', () => {
@@ -20,6 +20,15 @@ describe('registration input validation', () => {
     expect(isValidPhoneNumber('+1 (613) 555-0100')).toBe(true);
     expect(isValidPhoneNumber('123-555-0100')).toBe(false);
     expect(isValidPhoneNumber('613-ABC-0100')).toBe(false);
+  });
+
+  it('accepts only well-formed Canadian postal codes', () => {
+    for (const valid of ['K1A 0B1', 'k1a0b1', 'J8X 1A2', ' M5V 3L9 ']) {
+      expect(isValidPostalCode(valid), valid).toBe(true);
+    }
+    for (const invalid of ['', '12345', 'K1A  0B1', 'K1A-0B1', 'D1A 0B1', 'K1A 0U1', 'W1A 0B1', 'K1A 0B', 'KKK 000']) {
+      expect(isValidPostalCode(invalid), invalid).toBe(false);
+    }
   });
 });
 

@@ -34,6 +34,13 @@ export const CANADIAN_PROVINCES = [
 const NORTH_AMERICAN_PHONE_PATTERN =
   /^(?:\+?1(?:\s|\.|-)?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})(?:\s|\.|-)?[2-9]\d{2}(?:\s|\.|-)?\d{4}$/;
 
+// Canadian postal code, e.g. K1A 0B1. D, F, I, O, Q, U are never used and W, Z are never first.
+const POSTAL_FIRST = 'ABCEGHJKLMNPRSTVXY';
+const POSTAL_LETTER = 'ABCEGHJKLMNPRSTVWXYZ';
+export const CANADIAN_POSTAL_CODE_PATTERN = new RegExp(
+  `^[${POSTAL_FIRST}${POSTAL_FIRST.toLowerCase()}]\\d[${POSTAL_LETTER}${POSTAL_LETTER.toLowerCase()}] ?\\d[${POSTAL_LETTER}${POSTAL_LETTER.toLowerCase()}]\\d$`,
+);
+
 @Component({
   selector: 'app-liability-waiver-dialog',
   imports: [MatButtonModule, MatDialogModule],
@@ -138,6 +145,10 @@ export function calculateAge(dateOfBirth: string, today = new Date()): number | 
 
 export function isValidPhoneNumber(value: string): boolean {
   return NORTH_AMERICAN_PHONE_PATTERN.test(value.trim());
+}
+
+export function isValidPostalCode(value: string): boolean {
+  return CANADIAN_POSTAL_CODE_PATTERN.test(value.trim());
 }
 
 @Component({
@@ -350,7 +361,19 @@ export class SignInPage {
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Postal code</mat-label>
-                <input matInput name="postalCode" autocomplete="postal-code" [(ngModel)]="homeAddress.postalCode" required />
+                <input
+                  matInput
+                  name="postalCode"
+                  autocomplete="postal-code"
+                  placeholder="K1A 0B1"
+                  [(ngModel)]="homeAddress.postalCode"
+                  [pattern]="postalPattern"
+                  #postalControl="ngModel"
+                  required
+                />
+                @if (postalControl.invalid && (postalControl.touched || registrationForm.submitted)) {
+                  <mat-error>Enter a valid Canadian postal code, such as K1A 0B1.</mat-error>
+                }
               </mat-form-field>
             </div>
 
@@ -426,6 +449,7 @@ export class RegisterPage {
   private readonly dialogs = inject(MatDialog);
   protected readonly skillLevels: SkillLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'];
   protected readonly phonePattern = NORTH_AMERICAN_PHONE_PATTERN.source;
+  protected readonly postalPattern = CANADIAN_POSTAL_CODE_PATTERN.source;
   protected readonly today = localDateInputValue(new Date());
   protected filteredProvinces = [...CANADIAN_PROVINCES];
   protected email = '';
@@ -493,6 +517,7 @@ export class RegisterPage {
       this.password.trim().length > 0 &&
       this.age !== null &&
       this.isProvinceSelected() &&
+      isValidPostalCode(this.homeAddress.postalCode) &&
       isValidPhoneNumber(this.phoneNumber) &&
       isValidPhoneNumber(this.emergencyContactPhone) &&
       this.waiverAccepted &&

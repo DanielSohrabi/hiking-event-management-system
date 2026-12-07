@@ -166,6 +166,7 @@ class HikerApiController(
         require(city.isNotEmpty()) { "City is required" }
         require(province.isNotEmpty()) { "Province is required" }
         require(postalCode.isNotEmpty()) { "Postal code is required" }
+        require(PostalCode.isValid(postalCode)) { PostalCode.MESSAGE }
         val dateOfBirth = LocalDate.parse(request.dateOfBirth)
         require(!dateOfBirth.isAfter(LocalDate.now())) { "Date of birth cannot be in the future" }
         require(emergencyContactName.isNotEmpty()) { "Emergency contact name is required" }
@@ -180,7 +181,7 @@ class HikerApiController(
                 street = street,
                 city = city,
                 province = province,
-                postalCode = postalCode,
+                postalCode = PostalCode.format(postalCode),
             ),
             dateOfBirth = dateOfBirth,
             emergencyContactName = emergencyContactName,
