@@ -79,6 +79,8 @@ class BrowseHikesImplTest {
                     remainingSpots = 12,
                     isOrganizer = true,
                     isParticipating = true,
+                    userSignUpStatus = "WAITLISTED",
+                    userWaitlistPosition = 1,
                     routePoints = listOf(LatLngDto(45.4, -75.7), LatLngDto(45.401, -75.701)),
                     meetingLatitude = 45.4,
                     meetingLongitude = -75.7,
@@ -123,6 +125,47 @@ class BrowseHikesImplTest {
             .browseHikes(null, query)
 
         assertEquals(emptyList(), results)
+    }
+
+    @Test
+    fun `reports the viewer's own sign-up status and waitlist position`() {
+        val query = HikeQueryDto()
+        val trailId = UUID.randomUUID()
+        val viewerAccountId = UUID.randomUUID()
+        val viewerHikerId = UUID.randomUUID()
+        val otherHikerId = UUID.randomUUID()
+        val waitlistedHike = createHike(
+            UUID.randomUUID(), trailId, UUID.randomUUID(),
+            mutableListOf(
+                SignUp(UUID.randomUUID(), otherHikerId, start.minusDays(3), SignUpStatus.WAITLISTED),
+                SignUp(UUID.randomUUID(), viewerHikerId, start.minusDays(2), SignUpStatus.WAITLISTED),
+            ),
+        )
+        val confirmedHike = createHike(
+            UUID.randomUUID(), trailId, UUID.randomUUID(),
+            mutableListOf(SignUp(UUID.randomUUID(), viewerHikerId, start.minusDays(2), SignUpStatus.CONFIRMED)),
+        )
+        val cancelledHike = createHike(
+            UUID.randomUUID(), trailId, UUID.randomUUID(),
+            mutableListOf(SignUp(UUID.randomUUID(), viewerHikerId, start.minusDays(2), SignUpStatus.CANCELLED)),
+        )
+        val untouchedHike = createHike(UUID.randomUUID(), trailId, UUID.randomUUID())
+        val viewer = Mockito.mock(Hiker::class.java)
+        Mockito.`when`(viewer.id).thenReturn(viewerHikerId)
+        val profileFacade = Mockito.mock(ProfileFacade::class.java)
+        Mockito.`when`(profileFacade.getHikerByUserAccountId(viewerAccountId)).thenReturn(viewer)
+        val hikeFacade = Mockito.mock(HikeFacade::class.java)
+        Mockito.`when`(hikeFacade.queryHike(query, null))
+            .thenReturn(listOf(waitlistedHike, confirmedHike, cancelledHike, untouchedHike))
+        val trailFacade = Mockito.mock(TrailFacade::class.java)
+        val trailMapService = Mockito.mock(TrailMapService::class.java)
+
+        val results = BrowseHikesImpl(profileFacade, hikeFacade, trailFacade, trailMapService)
+            .browseHikes(viewerAccountId, query)
+
+        assertEquals(listOf("WAITLISTED", "CONFIRMED", null, null), results.map { it.userSignUpStatus })
+        assertEquals(listOf(2, null, null, null), results.map { it.userWaitlistPosition })
+        assertEquals(listOf(true, true, false, false), results.map { it.isParticipating })
     }
 
     private fun createHike(

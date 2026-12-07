@@ -23,6 +23,12 @@ class BrowseHikesImpl(
         return hikes.map { hike ->
             val trail = trailFacade.getTrail(hike.trailId)
             val organizer = profileFacade.getHikerByUserAccountId(hike.creatorId)
+            val signUp = hiker?.let { viewer ->
+                hike.snapshotSignUps().find {
+                    it.hikerId == viewer.id &&
+                        (it.status == SignUpStatus.CONFIRMED || it.status == SignUpStatus.WAITLISTED)
+                }
+            }
 
             HikeResultDto(
                 id = hike.id,
@@ -40,10 +46,11 @@ class BrowseHikesImpl(
                 capacity = hike.capacity,
                 remainingSpots = hike.remainingSpots,
                 isOrganizer = accountId != null && accountId == hike.creatorId,
-                isParticipating = hiker != null && hike.snapshotSignUps().any {
-                    it.hikerId == hiker.id &&
-                        (it.status == SignUpStatus.CONFIRMED || it.status == SignUpStatus.WAITLISTED)
-                },
+                isParticipating = signUp != null,
+                userSignUpStatus = signUp?.status?.name,
+                userWaitlistPosition = signUp
+                    ?.takeIf { it.status == SignUpStatus.WAITLISTED }
+                    ?.let { hike.getWaitlistPosition(it.id) },
                 routePoints = trailMapService.routePoints(hike.trailId),
                 meetingLatitude = hike.meetingPoint.latitude,
                 meetingLongitude = hike.meetingPoint.longitude,

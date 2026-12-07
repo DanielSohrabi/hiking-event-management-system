@@ -8,17 +8,12 @@ import seg3102.carhms.application.dtos.queries.HikeQueryDto
 import seg3102.carhms.application.dtos.queries.HikeResultDto
 import seg3102.carhms.application.dtos.queries.DifficultyLevel
 import seg3102.carhms.application.usecases.BrowseHikes
-import seg3102.carhms.domain.hikemanagement.entities.SignUpStatus
-import seg3102.carhms.domain.hikemanagement.facade.HikeFacade
-import seg3102.carhms.domain.profilemanagement.facade.ProfileFacade
 import java.time.LocalDate
 
 @RestController
 class HikeBrowseController(
     private val browseHikes: BrowseHikes,
     private val currentUser: CurrentUser,
-    private val hikes: HikeFacade,
-    private val profiles: ProfileFacade,
 ) {
     @GetMapping("/api/hikes")
     @Transactional(readOnly = true)
@@ -27,36 +22,14 @@ class HikeBrowseController(
         @RequestParam(name = "date", required = false) date: LocalDate?,
         @RequestParam(name = "difficulty", required = false) difficulty: String?,
     ): List<HikeResultDto> {
-        val accountId = currentUser.idOrNull()
-        val hikerId = accountId?.let { profiles.getHikerByUserAccountId(it)?.id }
         return browseHikes.browseHikes(
-            accountId,
+            currentUser.idOrNull(),
             HikeQueryDto(
                 trailName = trailName,
                 date = date,
                 difficulty = difficultyOrdinal(difficulty),
             ),
-        ).map { hikeResult ->
-            val signUpState = hikerId?.let { id ->
-                hikes.getHike(hikeResult.id)?.let { hike ->
-                    hike.snapshotSignUps().find {
-                        it.hikerId == id &&
-                            (it.status == SignUpStatus.CONFIRMED || it.status == SignUpStatus.WAITLISTED)
-                    }?.let { signUp ->
-                        signUp.status.name to
-                            if (signUp.status == SignUpStatus.WAITLISTED) {
-                                hike.getWaitlistPosition(signUp.id)
-                            } else {
-                                null
-                            }
-                    }
-                }
-            }
-            hikeResult.copy(
-                userSignUpStatus = signUpState?.first,
-                userWaitlistPosition = signUpState?.second,
-            )
-        }
+        )
     }
 
     private fun difficultyOrdinal(value: String?): Int? {
