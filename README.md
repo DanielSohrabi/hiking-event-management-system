@@ -1,4 +1,4 @@
-# SEG 3102 CAR-HMS project: Group 17
+# PathFinder: Hiking Event Management System
 
 ## Project overview
 
